@@ -18,13 +18,13 @@ export const KRIDO_PITCH = [[6201.5, 584], [6268.5, 600], [6293.5, 497.5], [6226
 const PAINT = [0x2f6fae, 0xe8e4d8, 0xd9772b, 0x3a8a5c, 0xe8e4d8, 0xb5382f, 0xe3b23a, 0x274a78];
 
 /** Sports hall: pale green walls and a broad brown sheet roof. */
-function gor(ctx, { M, put, wallBox }, b, p) {
+function gor(ctx, { M, put, wallBox, jendela }, b, p) {
   const { FT, LK, LMK, box, edges, ext, hip } = ctx, { fid, ring } = b, o = wallBox(ring), E = 6.8;
   put(M.stone, ext([LK.offR(ring, 0.1)], -0.15, 0.6), fid);
   LMK.putC(ctx.stallLM, ext([ring], 0.6, E), fid, 0xb9cbb8);
   for (const e of edges(ring, 5)) {
     const n = Math.max(1, Math.floor(e.l / 5)), s = e.l / n;
-    for (let i = 0; i < n; i++) put(M.dark, box(e.fr, (i + 0.5) * s, -0.02, 4.4, s * 0.7, 1.2, 0.12), fid);
+    for (let i = 0; i < n; i++) jendela(e.fr, (i + 0.5) * s, 4.4, s * 0.7, 1.2, fid);
     for (let i = 0; i <= n; i++) put(M.white, box(e.fr, i * s, -0.1, -0.15, 0.5, E, 0.3), fid);
   }
   put(M.dark, box(o, o.u1 + 0.05, (o.v0 + o.v1) / 2, 0, 0.2, 3.2, 5), fid);

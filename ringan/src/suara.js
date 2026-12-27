@@ -15,6 +15,8 @@ export class Suara {
   constructor(app) { this.app = app; this.on = false; this.buf = new Map(); this.lapis = {}; this.gagal = 0; this.nanti = {}; this.dengar = []; this.jamLalu = null; this.salat = waktuSalat(Date.now()); this.daftar = this.cari(app.peta); }
   /** Finds the places of the table on this map, by name or by a point. */
   cari(P) { const o = [], T = TEMPAT_SUARA[P.map] || {}; for (const [n, q] of Object.entries(T)) { const a = P.tempat.find(t => t[0] === n), b = a ? null : P.bangunan.find(t => t[0] === n), c = a || b ? null : P.area.find(t => t[0] === n), [x, z] = a ? [a[1], a[2]] : b || c ? [(b || c)[2], (b || c)[3]] : []; if (x === undefined) console.warn(`no place for the sound of ${n}`); else o.push({ ...q, n, x, z }); } return o; }
+  /** The prayer times follow the date. */
+  hari() { this.salat = waktuSalat(this.app.saat); }
   async nyala(v) {
     this.on = v; if (!v) { this.dengar = []; this.utama?.gain.setTargetAtTime(0, this.c.currentTime, 0.15); setTimeout(() => this.tidur(), 700); return; }
     this.buat(); await this.c.resume(); this.utama.gain.setTargetAtTime(0.8, this.c.currentTime, 0.4);
@@ -37,11 +39,12 @@ export class Suara {
   /** Levels of all loops for the place under the camera, its height, the hour, the weather and what is going on. */
   adon() {
     const { K, detik, armada, cuacaKini: c, lalin, bencana } = this.app, n = K.now, h = detik / 3600, dekat = Math.max(0, 1 - n.d / 1700), malam = h < 5 || h > 18.3 ? 1 : 0, basah = c === 'hujan' ? 0.35 : c === 'badai' ? 0.08 : 1, gawat = bencana.aktif ? 0 : 1;
-    const { s, redam } = racik(this.daftar, n.x, n.z, h, pasaran(Date.now()).d, n.d), o = {}, tempat = Math.min(1, Object.values(s).reduce((a, q) => a + q[0], 0) * 1.6), deru = deruJalan(lalin.A, n.x, n.z, Math.min(220, n.d * 0.4)) * (1 - redam) * dekat;
+    const { s, redam } = racik(this.daftar, n.x, n.z, h, pasaran(this.app.saat).d, n.d), o = {}, tempat = Math.min(1, Object.values(s).reduce((a, q) => a + q[0], 0) * 1.6), deru = deruJalan(lalin.A, n.x, n.z, Math.min(220, n.d * 0.4)) * (1 - redam) * dekat;
     for (const k in s) o[k] = [s[k][0] * (MANUSIA.includes(k) ? basah * gawat : 1) * (/burung|perkutut|serangga|ayam/.test(k) ? basah * gawat : 1), s[k][1]];
     o.jalan = [0.34 * Math.min(1, deru * 1.5), 1]; o.ramai = [0.26 * Math.max(0, deru - 0.45) / 0.55, 1]; const naik = (k, v) => { if (v > (o[k]?.[0] || 0)) o[k] = [v, o[k]?.[1] || 1]; };
     if (!malam) naik('burung', 0.1 * dekat * (1 - deru) * (1 - tempat) * basah * gawat); if (h > 4.4 && h < 6.6 && this.app.peta.bangunan.length) naik('ayam', 0.14 * dekat * (1 - redam) * basah * gawat); naik('angin', 0.16 * Math.min(1, Math.max(0, n.d - 1100) / 1800)); o.hujan = [c === 'hujan' ? 0.42 : 0, 1]; o.badai = [c === 'badai' ? 0.62 : 0, 1];
     let ka = 0, an = 0, va = 0; for (const b of armada.ka) if (b.dalam && b.v > 1) ka = Math.max(ka, 1 - Math.hypot(b.x - n.x, b.z - n.z) / 380); for (const b of lalin.A) if (b.j === 'andong' && b.v > 0.4) { const v = 1 / (1 + ((b.x - n.x) ** 2 + (b.z - n.z) ** 2 + (n.d * 0.35) ** 2) / 1500); if (v > an) { an = v; va = b.v; } } o.kereta = [Math.max(0, ka) * dekat * 0.6, 1]; naik('andong', an * 0.4); if (an * 0.4 >= (o.andong?.[0] || 1)) o.andong[1] = Math.min(1.2, Math.max(0.8, va / 3.2));
+    for (const [k, v] of this.app.raya?.suara() || []) naik(k, v * (/gumam|gamelan/.test(k) ? basah : 1));
     const he = this.app.udara?.heli; o.heli = [he?.on ? Math.max(0, 1 - Math.hypot(he.x - n.x, he.z - n.z) / 1500) * 0.45 : 0, 1]; return { o, malam, serangga: malam * dekat * 0.01 * (1 - deru * 0.8) * (1 - Math.min(1, tempat)) * basah };
   }
   segar() {
@@ -53,6 +56,8 @@ export class Suara {
   }
   /** Filtered noise with a decay: blasts, footfalls, falling walls. */
   ledak(x, z, kuat = 1, lama = 2.5, f = 220) { if (!this.on || !this.c) return; const n = this.app.K.now, d = Math.hypot(x - n.x, z - n.z) + n.d * 0.6, v = kuat / (1 + d / 700), t = this.c.currentTime + Math.min(6, d / 900); if (v < 0.02) return; const s = this.c.createBufferSource(), q = this.c.createBiquadFilter(), g = this.c.createGain(); s.buffer = this.desau; s.loop = true; q.type = 'lowpass'; q.frequency.setValueAtTime(f * 5, t); q.frequency.exponentialRampToValueAtTime(Math.max(40, f * 0.4), t + lama); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(Math.min(1.6, v), t + 0.03); g.gain.exponentialRampToValueAtTime(1e-3, t + lama); s.connect(q).connect(g).connect(this.utama); s.start(t, Math.random()); s.stop(t + lama + 0.1); }
+  /** Sleigh bells: a few high partials that ring for a moment. */
+  gemerincing(v) { if (!this.on || !this.c || v < 0.004) return; const t = this.c.currentTime; for (const f of [3150, 4270, 5480, 6900]) { const o = this.c.createOscillator(), g = this.c.createGain(), a = f * (0.98 + Math.random() * 0.04); o.frequency.value = a; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 2600 / a, t + 0.004); g.gain.exponentialRampToValueAtTime(1e-4, t + 0.24); o.connect(g).connect(this.utama); o.start(t); o.stop(t + 0.26); } }
   dengung(f0, f1, lama, v = 0.2) { if (!this.on || !this.c) return; const t = this.c.currentTime, o = this.c.createOscillator(), g = this.c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + lama); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + lama * 0.3); g.gain.exponentialRampToValueAtTime(1e-3, t + lama); const q = this.c.createBiquadFilter(); q.frequency.value = 900; o.connect(q).connect(g).connect(this.utama); o.start(t); o.stop(t + lama); }
   async guntur(jeda, v = 1) { if (!this.on || !this.c) return; const b = await this.muat(GUNTUR[Math.floor(Math.random() * 5)]); if (!b) return; const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = b; g.gain.value = v; s.connect(g).connect(this.utama); s.start(this.c.currentTime + jeda); }
 }

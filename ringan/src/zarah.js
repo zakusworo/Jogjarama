@@ -3,20 +3,20 @@ import { U } from './bahan.js';
 
 const F = 12;
 /** Kinds of puff: how the shader moves and paints it. */
-export const Z = { debu: 0, asap: 1, api: 2, bunga: 3, tudung: 4, batang: 5, bola: 6, puing: 7, abu: 8, warna: 9, air: 10 };
+export const Z = { debu: 0, asap: 1, api: 2, bunga: 3, tudung: 4, batang: 5, bola: 6, puing: 7, abu: 8, warna: 9, air: 10, kembang: 11 };
 /** Seeds that give coloured smoke (`warna`) one of its colours: red, green, indigo, ivory, gold. */
 export const bibitWarna = i => (i + 0.02 + Math.random() * 0.96) / 5;
 
 const V = /* glsl */`
-precision highp float; in vec2 position; in vec4 aA, aB, aC; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uT; uniform vec2 uAngin; out vec2 q; out vec3 vV; flat out vec4 vP;
+precision highp float; in vec2 position; in vec4 aA, aB, aC; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uT, uDekat; uniform vec2 uAngin; out vec2 q; out vec3 vV; flat out vec4 vP;
 void main(){
   float t = uT - aA.w, u = t / aB.w, K = aC.z, sd = aC.w; gl_Position = vec4(2., 2., 2., 1.); if (t < 0. || u >= 1.) return; vec3 p = aA.xyz; float s = mix(aC.x, aC.y, sqrt(u)), rot = sd * 6.28 + t * (sd - .5) * .5, panas = 0.;
-  if (K < 3.5 || K > 5.5) { float k = K < .5 ? 1.2 : K < 1.5 ? .35 : K < 2.5 ? .6 : K < 3.5 ? .25 : K > 9.5 ? .3 : K > 8.5 ? 1.1 : .12; p += aB.xyz * (1. - exp(-k * t)) / k; if (K > 2.5 && K < 3.5 || K > 6.5 && K < 7.5 || K > 9.5) p.y = max(aA.y * .0 + .2, p.y - 4.9 * t * t); if (K < 1.5) p.xz += uAngin * t * (K < .5 ? .35 : .8); if (K > 7.5 && K < 9.5) p.xz += uAngin * t; }
+  if (K < 3.5 || K > 5.5) { float k = K < .5 ? 1.2 : K < 1.5 ? .35 : K < 2.5 ? .6 : K < 3.5 ? .25 : K > 10.5 ? 1.6 : K > 9.5 ? .3 : K > 8.5 ? 1.1 : .12; p += aB.xyz * (1. - exp(-k * t)) / k; if (K > 2.5 && K < 3.5 || K > 6.5 && K < 7.5 || K > 9.5 && K < 10.5) p.y = max(aA.y * .0 + .2, p.y - 4.9 * t * t); if (K > 10.5) p.y -= 1.7 * t * t; if (K < 1.5) p.xz += uAngin * t * (K < .5 ? .35 : .8); if (K > 7.5 && K < 9.5) p.xz += uAngin * t; }
   else { float H = aB.z, naik = 1. - exp(-t / 13.), y = H * naik, R = H * (.06 + .3 * (1. - exp(-t / 17.))), a = aB.x + t * .012; // mushroom cloud: a rolling ring on a stem
     if (K < 4.5) { float r = R * .46, f = aB.y + t * .55 * exp(-t / 38.); vec2 d = vec2(cos(a), sin(a)); p += vec3(d.x * (R + r * cos(f)), y + r * .78 * sin(f), d.y * (R + r * cos(f))); s = r * (1.05 + sd * .5); panas = exp(-t / 8.5) * 1.5; }
     else { float f = aB.y, w = H * (.035 + .06 * pow(1. - f, 4.) + .03 * f * f) * (.7 + .3 * naik); if (f * H * .98 > y) return; p += vec3(cos(a * 1.7) * w, f * H * .95, sin(a * 1.7) * w); s = H * (.055 + .03 * sd) * (.6 + .4 * naik); panas = exp(-t / 7.) * 1.1 * f; }
     p.xz += uAngin * t * .5 * smoothstep(20., 120., t) * clamp(p.y / H, 0., 1.); u = max(0., (u - .55) / .45); }
-  vP = vec4(K, u, sd, panas); q = position; float c = cos(rot), n = sin(rot); vec2 e = K > 2.5 && K < 3.5 ? position : mat2(c, n, -n, c) * position; float m = length(modelMatrix[0].xyz); vec4 v = viewMatrix * modelMatrix * vec4(p, 1.); v.xy += e * s * m; vV = v.xyz / m * (m < .99 ? .35 : 1.); gl_Position = projectionMatrix * v; }`;
+  vP = vec4(K, u, sd, panas); q = position; float c = cos(rot), n = sin(rot); vec2 e = K > 2.5 && K < 3.5 ? position : mat2(c, n, -n, c) * position; float m = length(modelMatrix[0].xyz); vec4 v = viewMatrix * modelMatrix * vec4(p, 1.); if (K > 10.5) s = max(s, length(v.xyz) * uDekat * .0026 * (1. - u)); v.xy += e * s * m; vV = v.xyz / m * (m < .99 ? .35 : 1.); gl_Position = projectionMatrix * v; }`;
 const FR = /* glsl */`
 precision highp float; in vec2 q; in vec3 vV; flat in vec4 vP; out vec4 o; uniform mat4 viewMatrix; uniform vec3 uSun, uSunC, uSky, uGnd, uFog; uniform float uFogD, uExp, uDekat, uJernih;
 uniform sampler2D uDerau; float vn(vec2 p){ vec2 i = floor(p), f = fract(p); return texture(uDerau, (i + f * f * (3. - 2. * f) + .5) / 64.).r; }
@@ -24,6 +24,7 @@ vec3 asapWarna(float s){ int i = int(s * 5.); return i == 0 ? vec3(.86, .07, .05
 void main(){
   float K = vP.x, u = vP.y, r = length(q); if (r > 1.) discard; float n = vn(q * 2.3 + vP.z * 40.) * .6 + vn(q * 5.1 + vP.z * 90.) * .4; vec3 c; float a;
   if (K > 2.5 && K < 3.5) { a = 1. - r; o = vec4(vec3(1., .62, .22) * a * (1. - u) * 2., 0.); return; }
+  if (K > 10.5) { a = 1. - r; int i = int(vP.z * 7.); vec3 w = i == 0 ? vec3(1., .16, .1) : i == 1 ? vec3(1., .72, .2) : i == 2 ? vec3(.2, 1., .35) : i == 3 ? vec3(.25, .55, 1.) : i == 4 ? vec3(.85, .3, 1.) : i == 5 ? vec3(1., .95, .85) : vec3(1., .45, .65); float kerlip = u < .6 ? 1. : .55 + .45 * sin(u * 90. + vP.z * 900.); o = vec4((w * a * 1.5 + vec3(pow(a, 5.))) * (1. - u * u) * kerlip * 1.7, 0.); return; }
   if (K > 6.5 && K < 7.5) { if (max(abs(q.x), abs(q.y)) > .55) discard; c = vec3(.16, .14, .12) * (uSunC * .5 + uSky); a = 1. - smoothstep(.8, 1., u); }
   else if (K > 1.5 && K < 2.5) { float f = smoothstep(1., .1, r + n * .5) * (1. - u) * (1. - .4 * u); vec3 w = mix(vec3(1.5, .28, .03), vec3(2.4, 1.5, .5), f * f); o = vec4(w * f * .9, f * .25); return; }
   else if (K > 5.5 && K < 6.5) { float f = smoothstep(1., .5, r); o = vec4(mix(vec3(3., 1.1, .3), vec3(4., 3.6, 3.), 1. - u) * f * (1. - u * u), f * (1. - u)); return; }
@@ -38,6 +39,8 @@ void main(){
 /** Random values the puffs read instead of computing noise in every pixel; many puffs lie over each other. */
 const DERAU = (() => { const d = new Uint8Array(4096); for (let i = 0; i < 4096; i++) { const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453; d[i] = (v - Math.floor(v)) * 255; } const t = new THREE.DataTexture(d, 64, 64, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
 
+/** Seeds of sparks (`kembang`): red, gold, green, blue, violet, white, pink. */
+export const bibitKembang = i => (i % 7 + 0.02 + Math.random() * 0.96) / 7;
 /** Dust, smoke, fire, sparks and clouds: one draw call over a ring of puffs whose paths the shader computes. */
 export class Zarah {
   constructor(scene, MAX = 5200) {

@@ -58,6 +58,19 @@ Status tags: `VERIFIED` (a record says so), `OBSERVED` (seen in a photograph), `
 | 45 | Wikimedia Commons | street | 2007, 2018 | `File:Bank Indonesia Yogyakarta.jpg` (orangescale, CC BY-SA 2.0), `File:Bank Indonesia di Daerah Istimewa Yogyakarta.jpg` (Aldi Fauzan, CC BY-SA 4.0), `File:GedungBankIndonesia.jpg` (Thomas Arie, CC BY-SA 4.0) | `OBSERVED` | Former Javasche Bank |
 | 46 | Wikimedia Commons | street | 2020 | `File:Hotel Toegoe 2020.jpg` (RaFaDa20631, CC BY-SA 4.0) | `OBSERVED` | Hotel Toegoe |
 | 47 | Museum Sonobudoyo | text | - | [Article on the walls of the Kraton](https://sonobudoyo.jogjaprov.go.id/en/tulisan/read/benteng-keraton-yogyakarta-dari-tembok-pertahanan-hingga-ruang-hidup) | `INFERRED` once drawn | Corner bastions: five sides, cannons, watch posts, walls 3.5 to 5 m; the north-east one was rebuilt in 2022 and 2023 |
+| 48 | Wikimedia Commons | street | 2019 to 2025 | [Jogokariyan 1.jpg](https://commons.wikimedia.org/wiki/File:Jogokariyan_1.jpg) (JahlilMA, 2019-06-21, CC BY-SA 4.0), [Jogokariyan 3.jpg](https://commons.wikimedia.org/wiki/File:Jogokariyan_3.jpg) (JahlilMA, 2019-06-21, CC BY-SA 4.0) | `OBSERVED` | Masjid Jogokariyan |
+| 49 | Wikimedia Commons | street | 2015, 2025 | [Jogja - Masjid Kraton Soko Tunggal Yogyakarta (2025) - img 01.jpg](https://commons.wikimedia.org/wiki/File:Jogja_-_Masjid_Kraton_Soko_Tunggal_Yogyakarta_%282025%29_-_img_01.jpg) (Chainwit., 2025-05-07, CC BY 4.0), [Yogyakarta Indonesia Masjid-Soko-Tunggal-01.jpg](https://commons.wikimedia.org/wiki/File:Yogyakarta_Indonesia_Masjid-Soko-Tunggal-01.jpg) (CEphoto, Uwe Aranas, 2015-02-05, CC BY-SA 3.0), [Masjid Soko Tunggal - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Masjid_Soko_Tunggal_-_panoramio.jpg) (andieyoesoef, Taken on 1, CC BY 3.0). Text: [Mosqpedia](https://mosqpedia.org/en/mosque/1669) | `OBSERVED` | Masjid Soko Tunggal and its gate |
+| 50 | Wikimedia Commons | street | 2019 | [Pathoknegara Dongkelan Pj DSC 6659.jpg](https://commons.wikimedia.org/wiki/File:Pathoknegara_Dongkelan_Pj_DSC_6659.jpg) (Kembangraps, 2019-05-24, CC BY-SA 4.0), [Pathoknegara Dongkelan Pj DSC 6667.jpg](https://commons.wikimedia.org/wiki/File:Pathoknegara_Dongkelan_Pj_DSC_6667.jpg) (Kembangraps, 2019-05-24, CC BY-SA 4.0) | `OBSERVED` | Masjid Pathok Negara Dongkelan |
+| 51 | Wikimedia Commons | mostly inside | 2023 | [Masjid Malioboro DPRD Pemprov DIY-1.jpg](https://commons.wikimedia.org/wiki/File:Masjid_Malioboro_DPRD_Pemprov_DIY-1.jpg) (Indonesiagood, 2023-07-30, CC BY 3.0), [Masjid Malioboro DPRD Pemprov DIY-2.jpg](https://commons.wikimedia.org/wiki/File:Masjid_Malioboro_DPRD_Pemprov_DIY-2.jpg) (Indonesiagood, 2023-07-30, CC BY 3.0), [Masjid Malioboro DPRD Pemprov DIY-3.jpg](https://commons.wikimedia.org/wiki/File:Masjid_Malioboro_DPRD_Pemprov_DIY-3.jpg) (Indonesiagood, 2023-07-30, CC BY 3.0) | `OBSERVED` | Masjid DPRD Malioboro: arcade, cream walls, stone foot of the tower |
+| 52 | Wikimedia Commons | street | 2021 and older | [Gedung GPIB Marga Mulya Yogyakarta.jpg](https://commons.wikimedia.org/wiki/File:Gedung_GPIB_Marga_Mulya_Yogyakarta.jpg) (Nicksar97, 2021-08-27, CC BY-SA 4.0), [GPIB Marga Mulya Yogyakarta (1).jpg](https://commons.wikimedia.org/wiki/File:GPIB_Marga_Mulya_Yogyakarta_%281%29.jpg) (http://www.tembi.org, 9 May 2007, Public domain) | `OBSERVED` | GPIB Marga Mulya |
+| 53 | Wikimedia Commons | street | 1953 to 2025 | [Gereja Hati Kudus Tuhan Yesus, Pugeran.jpg](https://commons.wikimedia.org/wiki/File:Gereja_Hati_Kudus_Tuhan_Yesus%2C_Pugeran.jpg) (Bernadetta Alice Caroline dan Erlyndita Setyawardani, 2025-09-13, CC BY-SA 4.0), [Gereja Pugeran (BPCB DIY).jpg](https://commons.wikimedia.org/wiki/File:Gereja_Pugeran_%28BPCB_DIY%29.jpg) (Direktorat Jenderal Kebudayaan Kementerian Pendidikan, Kebud, 2019, Public domain), [Pugeran Catholic Church, Daerah Istimewa Jogjakarta (1953), p856.jpg](https://commons.wikimedia.org/wiki/File:Pugeran_Catholic_Church%2C_Daerah_Istimewa_Jogjakarta_%281953%29%2C_p856.jpg) (Unknown authorUnknown author, 1953, Public domain) | `OBSERVED` | Church of Pugeran |
+| 54 | Wikimedia Commons | street | 1956 plate | [Kota Baru Church of Yogyakarta, Kota Jogjakarta 200 Tahun, plate after page 88.jpg](https://commons.wikimedia.org/wiki/File:Kota_Baru_Church_of_Yogyakarta%2C_Kota_Jogjakarta_200_Tahun%2C_plate_after_page_88.jpg) (Uncredited, circa 1956, Public domain), [Gereja HKBP Yogyakarta.jpeg](https://commons.wikimedia.org/wiki/File:Gereja_HKBP_Yogyakarta.jpeg) (, , CC BY 4.0) | `OBSERVED` | Kotabaru church: tower, clerestory, aisles; porch of HKBP |
+| 55 | Wikimedia Commons | street, plan board | 2025 | [Jogja - Kelenteng Poncowinatan (2025) - img 06.jpg](https://commons.wikimedia.org/wiki/File:Jogja_-_Kelenteng_Poncowinatan_%282025%29_-_img_06.jpg) (Chainwit., 2025-05-08, CC BY 4.0), [Tjen Ling Kiong site plan.jpg](https://commons.wikimedia.org/wiki/File:Tjen_Ling_Kiong_site_plan.jpg) (Okkisafire, 2014-08-31, CC BY-SA 4.0) | `OBSERVED` | Klenteng Poncowinatan |
+| 56 | Wikimedia Commons | street | 2008 to 2023 | [Kimia Farma Pharmacy Building located on Malioboro Street.jpg](https://commons.wikimedia.org/wiki/File:Kimia_Farma_Pharmacy_Building_located_on_Malioboro_Street.jpg) (Sam Hidayat, 2021-05-12, CC BY-SA 4.0), [Malioboro Mall.jpg](https://commons.wikimedia.org/wiki/File:Malioboro_Mall.jpg) (Sergey from Novosibirsk, Russia, 2008-09-07, CC BY-SA 2.0), [Mall Malioboro - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Mall_Malioboro_-_panoramio.jpg) (musnahterinjak, Taken on 2, CC BY-SA 3.0), [Malioboro street Yogakarta, two buildings in colonial style - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Malioboro_street_Yogakarta%2C_two_buildings_in_colonial_style_-_panoramio.jpg) (akain1000, 22 January, CC BY 3.0), [Toko Batik Srikandi, Malioboro.jpg](https://commons.wikimedia.org/wiki/File:Toko_Batik_Srikandi%2C_Malioboro.jpg) (Pinerineks, 2021-02-12, CC BY-SA 4.0), [Teras Malioboro Satu.jpg](https://commons.wikimedia.org/wiki/File:Teras_Malioboro_Satu.jpg) (Muhammad Malik Ali, 2022-12-13, CC BY-SA 4.0) | `OBSERVED` | Malioboro street front |
+| 57 | Wikimedia Commons | street | 2022 | [Bangunan Taru Martani pabrik DSC00764.jpg](https://commons.wikimedia.org/wiki/File:Bangunan_Taru_Martani_pabrik_DSC00764.jpg) (Bosscig, 2022-09-25, CC BY-SA 4.0) | `OBSERVED` | Taru Martani |
+| 58 | Wikimedia Commons | street | 2014 to 2025 | [Museum Sonobudoyo 2025.jpg](https://commons.wikimedia.org/wiki/File:Museum_Sonobudoyo_2025.jpg) (Apri DAV, 2025-09-06, CC BY-SA 4.0), [Museum Sonobudoyo Yogyakarta Unit 1.jpg](https://commons.wikimedia.org/wiki/File:Museum_Sonobudoyo_Yogyakarta_Unit_1.jpg) (Sabjan Badio, 2014-01-14, CC BY-SA 4.0), [Bangunan Sonobudoyo - 4.jpg](https://commons.wikimedia.org/wiki/File:Bangunan_Sonobudoyo_-_4.jpg) (Faa.story, 2022-09-29, CC BY-SA 4.0) | `OBSERVED` | Museum Sonobudoyo Unit I |
+| 59 | Wikimedia Commons | street | 2025 | [Rumah Sakit Mata Dr. Yap (2).jpg](https://commons.wikimedia.org/wiki/File:Rumah_Sakit_Mata_Dr._Yap_%282%29.jpg) (Sekar Kinanthi Kidung Wening, 2025-09-12, CC BY-SA 4.0) | `OBSERVED` | Dr. Yap eye hospital |
+| 60 | Image search results, looked at only and not stored in the project | street | not dated | Bing Images, 27 December 2026: Hamzah Batik, The House of Raminten, Tempo Gelato Prawirotaman, Pura Jagatnatha, DPRD DIY, Kotabaru church | `OBSERVED` | Those five buildings; the present look of Kotabaru church |
 
 Photographs were used for proportions only. None is copied into the repository or used as a texture.
 
@@ -99,7 +112,7 @@ Photographs were used for proportions only. None is copied into the repository o
 | Sendang Seliran | not mapped | `INFERRED` from source 15 | - | `UNKNOWN` | Only the northern pool is built |
 | Pasar Legi Kotagede | w216214439 | `VERIFIED`; one storey, brick, tile roof tagged in OSM | 7.2 m `INFERRED` | `UNKNOWN`: roof rows, openings and entrance are a guess | No usable photograph found |
 | Babon ANIEM | w1532158662 | `VERIFIED` | 7 m `INFERRED` | `UNKNOWN`, generic | All |
-| Alun-Alun Utara | w120382997 | `VERIFIED`, tagged `surface=sand` | - | Sand ground, colour `INFERRED` | Alun-Alun Kidul is tagged as a park and stays grass |
+| Alun-Alun Utara | w120382997 | `VERIFIED`, tagged `surface=sand` | - | Sand ground, colour `INFERRED` | Alun-Alun Kidul is tagged as a park and stays grass. The baker plants no trees on it apart from its two banyans |
 | Ringin kurung (4 banyans) | n6895676227, n6895665972, n11911385559, n5318155228 | `VERIFIED` | - | Square walls `INFERRED` | Wall height |
 | Stasiun Yogyakarta, main hall | w292847500 | `VERIFIED` | 9.6 m `INFERRED` | East front `OBSERVED` | Side walls and west end `INFERRED` |
 | Stasiun Yogyakarta, south building | w683479758 | `VERIFIED` | 7.4 m `INFERRED` | Drop-off canopy and sign `OBSERVED` | Position of the canopy `INFERRED` from the service lane |
@@ -134,9 +147,9 @@ Rows live in `src/world/landmarks/yogya/kampus-plan.js`. Footprints are OSM (`VE
 | Sanata Dharma main building | w612930708 | `OBSERVED` | - |
 | Other UNY, UIN, Sanata Dharma, Ahmad Dahlan, Atma Jaya, UKDW, Widya Mataram, Janabadra, UTY, UST and further campus buildings | `kampus-data.js`, 200 m² and up | Campus style only, `INFERRED` | Every facade |
 | Churches Kidul Loji, Bintaran | w120690524, w120694131 | `OBSERVED` | Main roof of Kidul Loji: dark tile `INFERRED` from its lower roofs |
-| Churches Kotabaru, GKJ Gondokusuman | w120694129, w326922953 | `OBSERVED` from photographs of the 1950s | Later changes |
+| GKJ Gondokusuman | w326922953 | `OBSERVED` from a photograph of 1953 | Later changes |
 | HKBP, Masjid Syuhada, Museum Perjuangan, Monumen Serangan Oemoem 1 Maret | w362024528, w121541920, w1152598568, w316773198 | `OBSERVED` | Rear sides |
-| Churches Kumetiran, Jetis, Pugeran, Baciro | w120694126, w120694128, w120694124, w610097825 | `UNKNOWN`, generic church | All |
+| Churches Kumetiran, Jetis, Baciro | w120694126, w120694128, w610097825 | `UNKNOWN`, generic church. No usable photograph was found on 27 December 2026 | All |
 | Beringharjo, Grand Inna, Melia, Phoenix | w610114028, w314510849, w276154376, r21222851 | Street fronts `OBSERVED` | Rear sides |
 | Pura Pakualaman hall and gate | w610104457; the gate is not mapped | `OBSERVED` (gate from a 1956 photograph) | Gate position `INFERRED` on the mapped path |
 
@@ -163,7 +176,36 @@ Builders: `ikon-sumbu.js` and `ikon-lain.js`. Footprints are OSM (`VERIFIED`) an
 | Corner bastions | w273193684, w928792511, w1152817623, w1266063992 | `INFERRED` from text (47); no photograph was found | Shape of the turrets, height of the parapet |
 | Stone balls of Malioboro | not mapped | `OBSERVED` (42); one every 3.4 m `INFERRED` | True spacing |
 
-Not built as shapes of their own: Museum Sonobudoyo, the malls, the provincial parliament and the Jogja National Museum (`UNKNOWN`).
+Not built as shapes of their own: the Jogja National Museum, the viharas, Masjid Jenderal Sudirman and the coffee stalls (kopi joss) north of the station (`UNKNOWN`).
+
+## Places of Worship, Malioboro, Cafes and Museums (27 December 2026)
+
+Builders: `ikon-ibadah.js` and `ikon-niaga.js`. Footprints are OSM (`VERIFIED`) and unchanged. All heights are `INFERRED` from the proportions in the photographs. Every row was rendered and compared by eye with its source; nothing was measured against them.
+
+| Building | OSM | Elevation | Open questions |
+|---|---|---|---|
+| Church of Pugeran | w120694124 | Low shingled pyramid, lit storey, lantern, spire, porch, statue `OBSERVED` (53) | That the front looks west is `INFERRED` from the open ground there; exact place of the statue |
+| Church of Kotabaru | w120694129 | Louvred tower, clerestory, low aisles `OBSERVED` (54, 60) | Rear side |
+| HKBP, porch | w362024528 | Sloping slab on columns `OBSERVED` (54) | Its exact place along the front |
+| GPIB Marga Mulya | w283887029 | Entrance block, hooded round-headed windows `OBSERVED` (52) | Rear side; a shop mapped before the front hides part of it |
+| Masjid Jogokariyan | w616082753 | `OBSERVED` (48) | The fence stood in front; here it is between the columns, because the mapped lane runs 3 m from the wall. Place of the minaret `INFERRED` |
+| Masjid Soko Tunggal | w378054588 | Hall, two-tier roof and gate `OBSERVED` (49) | The gate is not mapped; its place on the lane is `INFERRED` |
+| Masjid Pathok Negara Dongkelan | w610358288 | `OBSERVED` (50) | Place of the loudspeaker mast `INFERRED` |
+| Masjid DPRD Malioboro | w288036326 | Arcade and stone foot `OBSERVED` (51); outer walls and height of the tower `INFERRED` | Whole outside |
+| Pura Jagatnatha | w610157898 | Gate, wall and padmasana `OBSERVED` (60) | OSM draws the court as a U; the plan inside is `INFERRED` |
+| Klenteng Poncowinatan | w610433113, w610433196 | Front `OBSERVED`, side and rear halls after the plan board (55) | Heights of the side halls |
+| Hamzah Batik, Kimia Farma | w121643262, w532455015 | Street fronts `OBSERVED` (60, 56) | Other sides |
+| Teras Malioboro 1 | w283886493 | Gabled hall, letters, tent `OBSERVED` (56) | The tent may have been temporary |
+| Plaza Malioboro | w404716906 | `OBSERVED` as Malioboro Mall in 2008 (56) | Changes since then |
+| Batik Corona, Batik Borobudur | w1137827100, w1137827101 | Two old gabled fronts `OBSERVED` in 2011 (56); which mapped shop is which is `INFERRED` from the sign and the order | Present colours |
+| Srikandi Batik | w532455021 | Upper floor and neon sign `OBSERVED` at night (56) | Colours by day |
+| DPRD DIY | w314510859 | Portico and statue `OBSERVED` (60) | Rear side |
+| PT Taru Martani | w120853083 | Office front `OBSERVED` (57); that it is the north side and the roofs of the workshops are `INFERRED` | Workshops |
+| The House of Raminten, Tempo Gelato | w362024808, w630942582 | Street fronts `OBSERVED` (60) | Other sides |
+| Museum Sonobudoyo Unit I | w610114244; wings w610114245 to w610114247, w1149026985 | Wall, gatehouse and main roof `OBSERVED` (58); wings are a guess | Wings |
+| Dr. Yap eye hospital | w120853102 | Street side `OBSERVED` (59) | Rear wings |
+
+Window frames, sills, glazing bars, ridge caps, tile edges and louvres were added to all landmarks on the same day (`rinci.js`). They follow the openings and roofs that were already there and are `INFERRED` as a type, not copied window by window.
 
 ## Outside The Current Map
 

@@ -18,6 +18,10 @@ The pictures were taken in Jogjarama between 25 and 27 December 2026. In most of
 | ![The Kotagede mosque behind brick walls and tiered gates](screenshots/yogya/kotagede.jpg)<br>Masjid Gedhe Mataram, Kotagede | ![UGM's Balairung around its court](screenshots/yogya/balairung-ugm.jpg)<br>Balairung, UGM |
 | ![Dark and red roofs around the sand courts of the Kraton](screenshots/yogya/kraton.jpg)<br>The Kraton courts | ![The broad stepped roof of Grha Sabha Pramana](screenshots/yogya/grha-sabha-pramana.jpg)<br>Grha Sabha Pramana, UGM |
 | ![The UNY rectorate behind its clock tower](screenshots/yogya/uny-rektorat.jpg)<br>Rectorate, UNY | ![Masjid Syuhada with its green roof and white dome](screenshots/yogya/masjid-syuhada.jpg)<br>Masjid Syuhada, Kotabaru |
+| ![Chinese temple with a curved roof and dragons](screenshots/yogya/klenteng-poncowinatan.jpg)<br>Klenteng Poncowinatan | ![Balinese gate and a tall stone shrine in a walled court](screenshots/yogya/pura-jagatnatha.jpg)<br>Pura Jagatnatha, Banguntapan |
+| ![Church with a wide shingled pyramid roof](screenshots/yogya/gereja-pugeran.jpg)<br>Church of Pugeran | ![Church tower with louvres beside a tiled nave](screenshots/yogya/gereja-kotabaru.jpg)<br>Church of Kotabaru |
+| ![Mosque with turquoise trims and a pale dome](screenshots/yogya/masjid-jogokariyan.jpg)<br>Masjid Jogokariyan | ![Dark shingled mosque roofs behind a white gate](screenshots/yogya/soko-tunggal.jpg)<br>Masjid Soko Tunggal |
+| ![Old gabled shop fronts and a bus on Malioboro](screenshots/yogya/malioboro-shops.jpg)<br>Old shop fronts on Malioboro | ![Gatehouse and pierced wall before a tiled hall](screenshots/yogya/sonobudoyo.jpg)<br>Museum Sonobudoyo, Unit I |
 
 ![Lit streets and windows around Tugu at night](screenshots/ringan/night.jpg)
 
@@ -48,6 +52,18 @@ The pictures were taken in Jogjarama between 25 and 27 December 2026. In most of
 ![The Flights list beside the terminal and the apron](screenshots/ringan/flights-page.jpg)
 
 ![The Places page open over Pantai Baron](screenshots/yogya/places-menu.jpg)
+
+## Celebrations
+
+Simulated scenes for a chosen date. What is known about each is in [research/yogya-celebrations.md](research/yogya-celebrations.md).
+
+![Santa and nine reindeer fly over the church of Kotabaru at night](screenshots/yogya/raya-santa.jpg)
+
+| | |
+|---|---|
+| ![Palace guards in red walk ahead of cones of food](screenshots/yogya/raya-garebeg.jpg)<br>Garebeg of the palace | ![Lit floats with leaf-shaped figures and an elephant god on Malioboro](screenshots/yogya/raya-wayang.jpg)<br>Wayang Jogja Night Carnival |
+| ![Fireworks over the lit city around Tugu](screenshots/yogya/raya-new-year.jpg)<br>New Year's Eve at Tugu | ![A red and yellow dragon carried by dancers](screenshots/yogya/raya-dragon.jpg)<br>Chinese New Year on Malioboro |
+| ![Giant painted demons carried past the temple](screenshots/yogya/raya-ogoh.jpg)<br>Ogoh-ogoh at Prambanan | ![Kites with long tails above a beach](screenshots/yogya/raya-kites.jpg)<br>Kite festival, Parangkusumo |
 
 ## Disasters
 

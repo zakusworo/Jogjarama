@@ -1,6 +1,6 @@
 /**
  * Drives the page of the light engine in Chrome and checks what a visitor does: node ringan/uji/halaman.mjs [url] [part]
- * Parts run on their own page, so they can run side by side: ringkas, angkutan, tempat, bencana, jenis, tampilan, lensa, suara, laga, akhir, tenang, udara, orang, telepon, ukuran. Without a part all run.
+ * Parts run on their own page, so they can run side by side: ringkas, angkutan, tempat, bencana, jenis, tampilan, lensa, suara, laga, akhir, tenang, udara, orang, raya, telepon, ukuran. Without a part all run.
  * Needs a build that is being served: npm run build:ringan, then npx vite preview -c ringan/vite.config.js ringan
  */
 import assert from 'node:assert/strict';
@@ -166,6 +166,17 @@ const BAGIAN = {
     await uji('language changes every page of the drawer', async () => { await pil('Bahasa Indonesia'); assert.equal(await p.evaluate('document.documentElement.lang'), 'id'); assert.match(await tab(p, 'angkutan').innerText(), /Angkutan/); for (const i of HAL) { if (await tab(p, i).getAttribute('aria-expanded') !== 'true') await tab(p, i).click(); assert.doesNotMatch(await teks(p, '#laci'), /undefined|\bNaN\b/); assert.deepEqual(await tanpaNama(p), []); } await tab(p, 'tampilan').click(); await pil('English'); });
     await uji('hiding the interface leaves a way back', async () => { await p.getByRole('button', { name: 'Hide the interface' }).click(); assert.ok(await p.locator('#pita').isHidden()); await p.locator('#kembali').click(); assert.ok(await p.locator('#pita').isVisible()); await p.keyboard.press('u'); assert.ok(await p.locator('#pita').isHidden()); await p.keyboard.press('Escape'); assert.ok(await p.locator('#pita').isVisible()); });
     await uji('keyboard only: Tab shows a focus ring, Enter opens a tab, Escape closes the drawer', async () => { if (await p.locator('#laci').isVisible()) await p.locator('#laci > header button, #laci button[aria-label="Close"]').first().click(); await tab(p, 'harian').focus(); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Tab'); assert.notEqual(await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), 'none'); await p.keyboard.press('Enter'); assert.ok(await p.locator('#laci').isVisible()); await p.keyboard.press('Escape'); assert.ok(await p.locator('#laci').isHidden()); });
+    await uji('no errors on the page', async () => bersih(p)); await p.close();
+  },
+  async raya() {
+    const p = await buka('map=kota&jam=12&at=0&d=300&laci=harian'), L = () => p.evaluate(A('a.raya.L.map(r => r.id)'));
+    await uji('25 December brings Santa, and the header shows the day of that date', async () => { await p.fill('#tanggal', '2026-12-25'); await tunggu(p, 'a.raya.L.some(r => r.id === "natal")'); await tunggu(p, 'a.raya.k.seluncur?.n >= 0'); assert.match(await teks(p, '#laci'), /Friday Legi, 25 December 2026/); await p.locator('#pita', { hasText: 'Friday Legi' }).waitFor(); assert.ok(!(await p.evaluate(A('a.live')))); });
+    await uji('the camera follows Santa over the church, and dragging the map lets go', async () => { await p.getByRole('button', { name: 'Follow Santa' }).click(); await p.waitForTimeout(1800); assert.ok(await p.evaluate(A('!!a.K.ikut && a.raya.k.seluncur.n === 1 && a.raya.k.rusaA.n + a.raya.k.rusaB.n === 8'))); const n = await p.evaluate(A('({ ...a.K.now })')); await p.waitForTimeout(900); const m = await p.evaluate(A('({ ...a.K.now })')); assert.ok(Math.hypot(n.x - m.x, n.z - m.z) > 3 && m.naik > 8, JSON.stringify([n, m])); await p.evaluate(A('a.lepas()')); assert.ok(await p.evaluate(A('!a.K.ikut && a.K.to.naik === 0'))); });
+    await uji('the Now page names the celebration', async () => { await tab(p, 'ringkas').click(); await tunggu(p, 'a.antar.tab === "ringkas"'); await p.locator('#laci button', { hasText: 'Santa over the churches' }).click(); assert.ok(await p.locator('#tanggal').isVisible()); });
+    await uji('a row of the list goes to its next day and hour', async () => { await p.locator('.raya li button', { hasText: 'New Year' }).filter({ hasText: '31 Dec' }).click(); await tunggu(p, 'a.raya.L.some(r => r.id === "tahunBaru")'); assert.equal(await p.inputValue('#tanggal'), '2026-12-31'); assert.ok(await p.evaluate(A('a.lalin.E.some(e => e.tutup) || a.tutup.includes("Malioboro")'))); });
+    await uji('midnight moves the chosen date on', async () => { await p.evaluate(A('a.setel(86398)')); await tunggu(p, 'a.detik < 60'); assert.equal(await p.inputValue('#tanggal'), '2027-01-01'); });
+    await uji('Today comes back to now', async () => { await p.getByRole('button', { name: 'Today' }).click(); assert.ok(await p.evaluate(A('a.live && a.tanggal === null'))); assert.ok(!(await L()).includes('natal')); });
+    await uji('a celebration on another map opens that map', async () => { await p.locator('.raya li button', { hasText: 'Ogoh-ogoh' }).click(); await p.waitForURL(/map=prambanan/); await p.waitForFunction('window.__awal', null, { timeout: 30000 }); await tunggu(p, 'a.raya.k.ogoh?.n > 0'); });
     await uji('no errors on the page', async () => bersih(p)); await p.close();
   },
   async telepon() {

@@ -9,6 +9,7 @@ import { U } from './bahan.js';
 import { Bencana, DAFTAR } from './bencana.js';
 import { Hujan } from './hujan.js';
 import { anginSimulasi, cuacaSimulasi, faseHari, jenisHari } from './jadwal.js';
+import { BATAS, berikut, hariDari, hariIni, raya, saatHari, teksHari, tutupJalan } from './kalender.js';
 import { Kamera } from './kamera.js';
 import { Label } from './label.js';
 import { Lalin } from './lalin.js';
@@ -16,6 +17,7 @@ import { Lensa } from './lensa.js';
 import { Mesin } from './mesin.js';
 import { Cctv, Ikut, judul, Pantau, susunPerhentian } from './pantau.js';
 import { PapanLaga } from './papan-laga.js';
+import { Perayaan } from './perayaan.js';
 import { Periksa } from './periksa.js';
 import { PetaKecil } from './peta-kecil.js';
 import { Suara } from './suara.js';
@@ -33,23 +35,36 @@ const LUAR = new Set(['fBangun', 'fWisata', 'fPenuh', 'fMalming', 'fBebas', 'fSu
 class App {
   constructor(M, P) {
     this.M = M; this.peta = P; this.bidang = document.getElementById('bidang'); this.K = new Kamera(M.r.domElement, P.slab, tanah(P)); this.K.max = Math.min(16000, Math.max(P.slab[2] - P.slab[0], P.slab[3] - P.slab[1]) * 1.7); this.lalin = new Lalin(P); this.layanan = susunLayanan(P.rute || []); this.perhentian = susunPerhentian(this.layanan, P, this.lalin); this.armada = new Armada(M, this.lalin, this.layanan, P); this.armada.muatRinci('./peta/kendaraan.bin.gz').catch(e => console.error(e)); this.hujan = new Hujan(M.scene); this.ukuran();
-    const jam = Q.get('jam'); this.live = jam === null; this.laju = 1; this.detik = this.live ? wib() : +jam * 3600; this.cuaca = { auto: 'otomatis' }[Q.get('cuaca')] || Q.get('cuaca') || 'cerah'; this.jenisHari = Q.get('hari') || 'otomatis'; this.tema = ingat('tema') || 'ikut'; this.ikut = null; this.naik = false; this.memeriksa = false; this.tampilAngin = Q.has('angin'); this.bidik = null; this.kc = new THREE.PerspectiveCamera(46, 1.8, 2, 1500);
-    this.lensa = M.lensa = new Lensa(this); this.lensa.on = Q.has('miniatur') ? Q.get('miniatur') !== '0' : ingat('miniatur') !== 'mati'; this.suara = new Suara(this); this.udara = new Udara(this); this.bencana = new Bencana(this); this.label = new Label(this); this.periksa = new Periksa(this); this.pantau = new Pantau(this); this.kartu = new Ikut(this); this.cctv = new Cctv(this, this.kc); this.kecil = new PetaKecil(this); this.bidang.append(this.label.e, this.cctv.e, this.kartu.e); this.hitungHari(); this.antar = new Antarmuka(this); this.papanLaga = new PapanLaga(this); this.K.onGeser = () => this.lepas(); this.K.onKlik = (x, y) => this.klik(x - this.kiri, y - this.atas); M.r.domElement.addEventListener('pointermove', e => { if (this.bidik) this.letakCincin(e.clientX, e.clientY); });
-    const a = P.tempat[+(Q.get('at') ?? Q.get('t') ?? 0)] || P.tempat[0], q = k => (Q.get(k) === null ? undefined : +Q.get(k)); if (Q.has('sejajar')) this.K.rata = true; if (Q.has('tinta')) M.gaya = true; this.K.pergi({ x: a[1], z: a[2], d: q('d') ?? Kamera.jarak(a[3]), yaw: q('yaw') ?? a[4], pitch: q('p') ?? 0.66 }, true); new ResizeObserver(() => { this.ubah = true; }).observe(this.bidang); this.cahaya(); this.terapkanTema();
+    const jam = Q.get('jam'); const tgl = Q.get('tanggal'); this.tanggal = tgl >= BATAS[0] && tgl <= BATAS[1] && Number.isFinite(hariDari(tgl)) ? hariDari(tgl) : null; this.live = jam === null && this.tanggal === null; this.laju = 1; this.detik = jam === null ? wib() : +jam * 3600; this.cuaca = { auto: 'otomatis' }[Q.get('cuaca')] || Q.get('cuaca') || 'cerah'; this.jenisHari = Q.get('hari') || 'otomatis'; this.tema = ingat('tema') || 'ikut'; this.ikut = null; this.naik = false; this.memeriksa = false; this.tampilAngin = Q.has('angin'); this.bidik = null; this.kc = new THREE.PerspectiveCamera(46, 1.8, 2, 1500);
+    this.lensa = M.lensa = new Lensa(this); this.lensa.on = Q.has('miniatur') ? Q.get('miniatur') !== '0' : ingat('miniatur') !== 'mati'; this.suara = new Suara(this); this.udara = new Udara(this); this.bencana = new Bencana(this); this.raya = new Perayaan(this); this.armada.sibuk = b => this.raya.sibuk(b); this.label = new Label(this); this.periksa = new Periksa(this); this.pantau = new Pantau(this); this.kartu = new Ikut(this); this.cctv = new Cctv(this, this.kc); this.kecil = new PetaKecil(this); this.bidang.append(this.label.e, this.cctv.e, this.kartu.e); this.hitungHari(); this.antar = new Antarmuka(this); this.papanLaga = new PapanLaga(this); this.K.onGeser = () => this.lepas(); this.K.onKlik = (x, y) => this.klik(x - this.kiri, y - this.atas); M.r.domElement.addEventListener('pointermove', e => { if (this.bidik) this.letakCincin(e.clientX, e.clientY); });
+    const a = P.tempat[+(Q.get('at') ?? Q.get('t') ?? 0)] || P.tempat[0], q = k => (Q.get(k) === null ? undefined : +Q.get(k)); if (Q.has('sejajar')) this.K.rata = true; if (Q.has('tinta')) M.gaya = true; this.K.pergi({ x: a[1], z: a[2], d: q('d') ?? Kamera.jarak(a[3]), yaw: q('yaw') ?? a[4], pitch: q('p') ?? 0.66 }, true); new ResizeObserver(() => { this.ubah = true; }).observe(this.bidang); this.cahaya(); if (raya(Q.get('raya'))?.di.includes(P.map)) this.rayakan(Q.get('raya'), true); this.terapkanTema();
     if (Q.has('polos')) document.body.classList.add('polos', 'bersih'); else { const laci = Q.get('laci'), p = Q.get('pantau'); if (TAB.includes(laci)) this.antar.buka(laci); else if (this.pantau.ada.includes(p)) this.pantau.buka(p); else if (LEBAR.matches && laci !== 'tutup') this.antar.buka(this.layanan.length ? 'ringkas' : 'tempat'); } this.ukuran();
   }
   ukuran() { const r = this.bidang.getBoundingClientRect(); this.W = Math.max(1, Math.round(r.width)); this.H = Math.max(1, Math.round(r.height)); this.kiri = r.left; this.atas = r.top; this.M.ukuran(this.W, this.H); this.K.ukuran(this.W, this.H); this.ubah = false; }
   // clock, weather and kind of day
-  hitungHari() { const ms = Date.now(), jam = this.detik / 3600, j = this.jenisHari === 'otomatis' ? jenisHari(ms) : this.jenisHari; this.cuacaKini = this.cuaca === 'otomatis' ? cuacaSimulasi(ms, jam) : this.cuaca; this.angin = anginSimulasi(ms, jam, this.cuacaKini); const f = this.fase = faseHari(j, jam); if (MAP !== 'kota' && LUAR.has(f.kunci)) f.kunci += 'L'; this.armada.faktor = f.ramai; this.armada.faktorOrang = f.orang; if (f.tutup !== this.tutup) { this.tutup = f.tutup; this.lalin.aturTutup(f.tutup); } }
-  cahaya() { this.hitungHari(); this.M.cahaya(this.detik / 3600, this.cuacaKini); this.sinar = this.detik; this.terapkanTema(); }
+  /** The day that is shown, as days since 1970, and its moment. Without a chosen date it is today. */
+  get hari() { return this.tanggal ?? hariIni(Date.now()); }
+  get saat() { return this.live ? Date.now() : saatHari(this.hari, this.detik); }
+  hitungHari() { const ms = this.saat, jam = this.detik / 3600, j = this.jenisHari === 'otomatis' ? jenisHari(ms) : this.jenisHari; this.cuacaKini = this.cuaca === 'otomatis' ? cuacaSimulasi(ms, jam) : this.cuaca; this.angin = anginSimulasi(ms, jam, this.cuacaKini); const f = this.fase = faseHari(j, jam); if (MAP !== 'kota' && LUAR.has(f.kunci)) f.kunci += 'L'; this.armada.faktor = f.ramai; this.armada.faktorOrang = f.orang; const baru = this.raya.atur(this.hari, jam), t = tutupJalan(this.raya.L), p = [f.tutup, t].filter(Boolean).map(r => r.source).join('|'); if (p !== this.tutup) { this.tutup = p; this.lalin.aturTutup(p ? new RegExp(p) : null); } if (baru && this.antar) this.antar.segarHari(); }
+  cahaya() { this.hitungHari(); this.M.saat = this.saat; this.M.cahaya(this.detik / 3600, this.cuacaKini); this.sinar = this.detik; this.terapkanTema(); }
   terapkanTema() { const g = this.tema === 'ikut' ? U.uNight.value > 0.45 : this.tema === 'gelap'; document.documentElement.dataset.tema = g ? 'gelap' : 'terang'; document.querySelector('meta[name=theme-color]').content = g ? '#0c0f10' : '#e4e8e6'; }
   aturTema(v) { this.tema = v; simpan('tema', v); this.terapkanTema(); }
   setel(d) { this.live = false; this.detik = d; this.armada.tunda.clear(); this.antar.pita.tombol(); this.cahaya(); }
-  langsung() { this.live = true; this.laju = 1; this.detik = wib(); this.armada.tunda.clear(); this.cahaya(); this.antar.tombol(); }
+  langsung() { this.tanggal = null; this.live = true; this.laju = 1; this.detik = wib(); this.armada.tunda.clear(); this.cahaya(); this.antar.tombol(); }
   jeda() { if (this.laju) { this.lama = this.laju; this.laju = 0; } else this.laju = this.lama || 1; this.live = false; this.antar.tombol(); }
   lajukan(v) { this.live = false; this.laju = v; this.antar.tombol(); }
   cuacakan(c) { this.cuaca = c; this.cahaya(); this.antar.segarLaci(); }
   aturHari(j) { this.jenisHari = j; this.cahaya(); this.antar.segarLaci(); }
+  /** Shows another date at the hour that the clock has; null goes back to today. */
+  aturTanggal(h) { if (h === null) { this.langsung(); this.antar.segarHari(); return; } this.live = false; this.tanggal = h; this.suara.hari(); this.armada.tunda.clear(); this.cahaya(); this.antar.tombol(); this.antar.segarHari(); }
+  /** Goes to a celebration: its next day, its hour and its place, on another map if it is held there. */
+  rayakan(id, disini = false) {
+    const r = raya(id), kini = this.raya.L.includes(r), map = r.di.includes(MAP) ? MAP : r.di[0]; let h = this.hari, jam = this.detik / 3600; if (!kini) { h = berikut(r, h) ?? berikut(r, hariDari(BATAS[0])); jam = r.lihat; h += Math.floor(jam / 24); jam %= 24; }
+    if (map !== MAP && !disini) { this.pindah(map, 0, { raya: id, tanggal: teksHari(h), jam: jam.toFixed(3) }); return; } if (!kini) { this.live = false; this.laju = 1; this.detik = jam * 3600; this.tanggal = h; this.suara.hari(); this.armada.tunda.clear(); this.cahaya(); this.antar?.tombol(); }
+    this.lepas(); const S = this.raya.S.get(id), [x, z, d, yaw, pitch, naik] = S?.lihat?.() || []; if (naik) { this.terbang = { x, y: naik, z }; this.K.terbang = true; this.K.to.naik = naik; } if (d) this.K.pergi({ x, z, d: this.bidang.clientWidth < 620 ? d * 1.35 : d, yaw, pitch }, disini); if (!disini) this.lipat(); if (S?.langsung) this.ikutiRaya(id); this.antar?.segarHari();
+  }
+  /** The camera goes with Santa or with the head of a procession. */
+  ikutiRaya(id) { const S = this.raya.S.get(id), { K } = this, q = S?.ikut?.(); if (!q) return; this.lepas(); if (this.cctv.S) this.cctv.buka(null); this.lipat(); this.terbang = q; K.terbang = true; K.pergi({ d: Math.max(34, Math.min(K.to.d, id === 'natal' ? 78 : 52)), pitch: 0.34 }); K.ikut = () => { const s = this.raya.S.get(id), a = s?.ikut(); if (!a) { this.lepas(); return null; } Object.assign(q, a); K.to.naik = Math.max(0, a.y - K.to.y - 1); return [a.x, a.z]; }; }
   // view
   proyeksi(v) { this.K.rata = v; this.M.dirty = true; this.antar.ulangi('tampilan'); }
   gaya(v) { this.M.gaya = v; this.antar.ulangi('tampilan'); }
@@ -66,7 +81,7 @@ class App {
   // places
   pergi(x, z, d) { this.lepas(); this.K.pergi(d ? { x, z, d } : { x, z }); }
   keTempat(a) { this.lepas(); this.K.pergi({ x: a[1], z: a[2], d: Kamera.jarak(a[3]), yaw: a[4], pitch: 0.66 }); }
-  pindah(map, i) { const q = new URLSearchParams(location.search); for (const k of ['t', 'd', 'p', 'yaw', 'bencana', 'lawan', 'hasil', 'akhir', 'datang']) q.delete(k); q.set('map', map); q.set('at', i); teks.textContent = T('muat'); muat.classList.remove('usai'); location.search = q; }
+  pindah(map, i, lain = null) { const q = new URLSearchParams(location.search); for (const k of ['t', 'd', 'p', 'yaw', 'bencana', 'lawan', 'hasil', 'akhir', 'datang', 'raya']) q.delete(k); if (lain) for (const k in lain) q.set(k, lain[k]); else if (this.tanggal !== null) { q.set('tanggal', teksHari(this.tanggal)); q.set('jam', (this.detik / 3600).toFixed(3)); } else q.delete('tanggal'); q.set('map', map); q.set('at', i); teks.textContent = T('muat'); muat.classList.remove('usai'); location.search = q; }
   // disasters
   async mulaiBencana(id, x, z, o = this.pilihanLaga()) { this.batalBidik(); this.lepas(); this.lipat(); this.gagalB = false; try { const j = this.bencana.mulai(id, x, z, o); this.antar.segarLaci(); await j; } catch (e) { console.error(e); this.bencana.menunggu = false; this.gagalB = true; } this.antar.segarLaci(); this.papanLaga.segar(); this.antar.hal.scrollTop = 0; }
   /** Opponent and result chosen for the robot battle, and the way a kaiju comes. */
@@ -98,9 +113,9 @@ class App {
   }
   klik(px, py) { if (this.bidik) { const d = this.bidik, p = this.K.titik(px + this.kiri, py + this.atas); if (p) this.mulaiBencana(d.id, ...p); return; } const f = this.K.titik(px + this.kiri, py + this.atas); if (f) this.lensa.tahan(f[0], this.K.now.y + 6, f[1]); this.periksa.klik(px, py); }
   bingkai(t, dt) {
-    const { M, K, armada, bencana, udara } = this, n = K.now, lalu = this.detik; if (this.ubah) this.ukuran(); if (this.live) this.detik = wib(); else this.detik = (this.detik + dt * this.laju) % 86400; let maju = this.detik - lalu; if (maju < -43200) maju += 86400; maju = Math.max(0, Math.min(maju, 0.1 * Math.max(1, this.laju))); const dtB = this.laju ? dt : 0;
+    const { M, K, armada, bencana, udara } = this, n = K.now, lalu = this.detik; if (this.ubah) this.ukuran(); if (this.live) this.detik = wib(); else this.detik = (this.detik + dt * this.laju) % 86400; let maju = this.detik - lalu; if (maju < -43200) { maju += 86400; if (this.tanggal !== null) { this.tanggal++; this.cahaya(); this.antar.segarHari(); } } maju = Math.max(0, Math.min(maju, 0.1 * Math.max(1, this.laju))); const dtB = this.laju ? dt : 0;
     U.uTime.value += dtB; if (Math.abs(this.detik - this.sinar) > (this.laju > 60 ? 120 : 20)) this.cahaya(); if (this.ikut && !this.sasaran() && this.pernah) this.lepas(); this.pernah = !!this.ikut; bencana.maju(dtB, this.angin); K.maju(dt); M.alir(n.x, n.z); M.pasang(); M.alirRinci(K.c.position, K.k); udara.maju(dtB, this.detik, this.angin); M.nyala(Math.max(udara.terang, bencana.nyala), udara.terang > bencana.nyala ? [0.75, 0.85, 1] : bencana.rgb, bencana.gunung.abu); U.uAbu.value = bencana.gunung.abu;
-    const F = M.frustum, V = this.v3 ||= new THREE.Vector3(), hujan = this.cuacaKini === 'hujan' || this.cuacaKini === 'badai'; armada.maju(this.detik, maju, Math.max(1, this.laju), K, (x, z) => Math.hypot(x - K.c.position.x, z - K.c.position.z) < 750 && F.containsPoint(V.set(x, 1, z)), this.cctv.S, hujan); M.r.info.reset(); M.bayangan(K); M.jalanJejak(U.uTime.value, n, n.d); this.lensa.maju(dt, K); this.hujan.atur(hujan, K.c, n.d, K.k); M.gambar(K.c, n, null, null, K.k);
+    const F = M.frustum, V = this.v3 ||= new THREE.Vector3(), hujan = this.cuacaKini === 'hujan' || this.cuacaKini === 'badai'; armada.maju(this.detik, maju, Math.max(1, this.laju), K, (x, z) => Math.hypot(x - K.c.position.x, z - K.c.position.z) < 750 && F.containsPoint(V.set(x, 1, z)), this.cctv.S, hujan); this.raya.maju(dtB, hujan); M.r.info.reset(); M.bayangan(K); M.jalanJejak(U.uTime.value, n, n.d); this.lensa.maju(dt, K); this.hujan.atur(hujan, K.c, n.d, K.k); M.gambar(K.c, n, null, null, K.k);
     if (this.cctv.S && !document.body.classList.contains('polos')) { const k = this.cctv.kotak(); this.kc.aspect = k[2] / k[3]; this.kc.updateProjectionMatrix(); this.kc.updateMatrixWorld(); this.hujan.atur(hujan, this.kc, 60); M.gambar(this.kc, this.cctv.pusat, null, k); }
     this.label.segar(t); this.periksa.segar(t); if (t - (this.t4 || 0) > 250) { this.t4 = t; this.antar.segar(); this.papanLaga.segar(); this.kecil.segar(); this.suara.segar(); if (this.ikut) this.kartu.segar(); if (this.cctv.S) this.cctv.segar(); } if (t - (this.t1 || 0) > 900) { this.t1 = t; if (this.pantau.tampak) this.pantau.segar(); else if (this.antar.tab === 'ringkas') this.antar.kini.segar(); }
   }

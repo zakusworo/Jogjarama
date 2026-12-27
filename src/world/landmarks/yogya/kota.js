@@ -12,7 +12,7 @@ export const YOGYA_KOTA = {
 };
 
 /** Plastered masonry block: pilasters, framed windows on every floor, cornice and a hipped roof. */
-function office(ctx, { M, put, frame, wallBox }, b, p) {
+function office(ctx, { M, R, put, frame, wallBox, jendela }, b, p) {
   const { LK, LMK, FT, box, cyl, edges, ext } = ctx, { fid, ring } = b, o = wallBox(ring), PL = 0.8, fh = (p.eave - PL) / p.floors;
   put(M.stone, ext([LK.offR(ring, 0.1)], -0.15, PL), fid);
   put(M.white, ext(b.rings?.length > 1 ? b.rings : [ring], PL, p.eave), fid);
@@ -28,25 +28,23 @@ function office(ctx, { M, put, frame, wallBox }, b, p) {
     for (let k = 0; k < p.floors; k++) for (let i = 0; i < n; i++) {
       const y = PL + k * fh + 0.95, w = Math.min(1.9, s * 0.5), h = fh - 1.75, up = p.arch && k === p.floors - 1;
       const at = (i + 0.5) * s;
-      put(M.dark, box(e.fr, at, -0.02, y, w, h, 0.12), fid);
-      put(M.white, box(e.fr, at, -0.1, y, 0.07, h, 0.1), fid);
-      put(M.white, box(e.fr, at, -0.1, y + h * 0.6, w, 0.07, 0.1), fid);
+      jendela(e.fr, at, y, w, h, fid);
       put(M.white, box(e.fr, at, -0.16, y - 0.18, w + 0.4, 0.16, 0.3), fid);
       if (up) for (let a = 0; a < 5; a++) { // stepped semicircle over the first-floor windows
         const t0 = a / 5, r = w / 2;
-        put(M.dark, box(e.fr, at, -0.02, y + h + t0 * r, 2 * r * Math.sqrt(1 - t0 * t0), r / 5 + 0.01, 0.12), fid);
+        put(ctx.winIsq, box(e.fr, at, -0.02, y + h + t0 * r, 2 * r * Math.sqrt(1 - t0 * t0), r / 5 + 0.01, 0.12), fid);
       }
     }
     if (p.band && e.l > 5) put(M[p.band], box(e.fr, e.l / 2, -0.12, PL + fh - 0.25, e.l, 0.22, 0.24), fid);
   }
-  LMK.putC(ctx.stallLM, LK.polyLimasan(LK.offR(ring, 0.6), p.eave, p.rise, 0.3, Math.min(o.L, o.W) * 0.4, 4), fid, p.roofTone);
+  LMK.putC(ctx.stallLM, LK.polyLimasan(LK.offR(ring, 0.6), p.eave, p.rise, 0.3, Math.min(o.L, o.W) * 0.4, 4), fid, p.roofTone); R.tepi(LK.offR(ring, 0.6), p.eave, p.roofTone);
   const fr0 = frame(0, 0, Math.atan2(o.u[1], o.u[0]));
   for (const t of p.towers || []) {
     const fr = frame(t.at[0], t.at[1], Math.atan2(o.u[1], o.u[0]));
     put(M.white, box(fr, 0, 0, -0.15, t.w, t.top + 0.15, t.d), fid);
     put(M.white, box(fr, 0, 0, t.top - 0.5, t.w + 1, 0.5, t.d + 1), fid);
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) put(M.white, box(fr, s * (t.w / 2 - 0.5 - i * 0.55), -t.d / 2 - 0.14, 2, 0.26, t.top - 3.4, 0.3), fid);
-    put(M.dark, box(fr, 0, -t.d / 2 - 0.02, 5.6, 1.7, t.top - 8.8, 0.12), fid);
+    jendela(frame(...fr.P(0, -t.d / 2), fr.a), 0, 5.6, 1.7, t.top - 8.8, fid);
     put(M.dark, box(fr, 0, -t.d / 2 - 0.02, 0.4, 2.6, 3.3, 0.14), fid);
     LMK.putC(ctx.stallLM, ctx.hip(fr, -t.w / 2 - 0.7, t.w / 2 + 0.7, -t.d / 2 - 0.7, t.d / 2 + 0.7, t.top, t.top + t.roof), fid, p.roofTone);
   }
@@ -93,7 +91,7 @@ function ruin(ctx, { M, put }, b, p) {
 }
 
 /** Three-storey wings around a court, columned galleries, and a tall portico on an arcaded base. */
-function balairung(ctx, { M, put, frame }, b, p) {
+function balairung(ctx, { M, put, frame, jendela }, b, p) {
   const { LK, LMK, FT, box, cyl, edges, ext, tris, quad } = ctx, { fid, ring } = b, PL = 0.9, G = 4.3, E = p.eave;
   const rings = b.r?.r?.length > 1 ? ctx.orient(b.r.r.map(ctx.pts2)) : [ring]; // outer wall, then the court
   put(M.stone, ext(rings, -0.15, PL), fid);
@@ -104,8 +102,8 @@ function balairung(ctx, { M, put, frame }, b, p) {
     for (const y of [G, (G + E) / 2, E - 0.4]) put(M.white, box(e.fr, e.l / 2, -0.55, y, e.l, 0.35, 1.3), fid); // gallery slabs
     for (let i = 0; i <= n; i++) put(M.white, box(e.fr, i * s, -0.95, PL, 0.42, E - PL, 0.42), fid);
     for (let i = 0; i < n; i++) {
-      put(M.dark, box(e.fr, (i + 0.5) * s, -0.02, PL + 0.8, 1.7, 1.9, 0.12), fid);
-      for (const y of [G + 0.9, (G + E) / 2 + 0.9]) put(M.dark, box(e.fr, (i + 0.5) * s, -0.02, y, 1.9, 2.4, 0.12), fid);
+      jendela(e.fr, (i + 0.5) * s, PL + 0.8, 1.7, 1.9, fid);
+      for (const y of [G + 0.9, (G + E) / 2 + 0.9]) jendela(e.fr, (i + 0.5) * s, y, 1.9, 2.4, fid);
       for (const y of [G + 0.35, (G + E) / 2 + 0.35]) put(M.cream, box(e.fr, (i + 0.5) * s, -1.05, y, s - 0.5, 0.8, 0.1), fid);
     }
   }
@@ -116,7 +114,7 @@ function balairung(ctx, { M, put, frame }, b, p) {
   const court = rings.slice(1).flatMap(rg => edges(rg, 6)), mid = [(pa[0] + pc[0]) / 2, (pa[1] + pc[1]) / 2], hall = court.map(e => ({ e, d: Math.hypot((e.a[0] + e.b[0]) / 2 - mid[0], (e.a[1] + e.b[1]) / 2 - mid[1]) + (e.l < 14 ? 1e3 : 0) })).sort((q, r) => q.d - r.d)[0]?.e;
   for (const e of court) {
     const n = Math.max(1, Math.round(e.l / 3.8)), s = e.l / n; put(M.white, box(e.fr, e.l / 2, -0.12, G, e.l, 0.3, 0.3), fid); put(M.white, box(e.fr, e.l / 2, -0.25, E - 0.4, e.l, 0.35, 0.6), fid);
-    for (let i = 0; i < n; i++) for (const y of [PL + 0.9, G + 1, (G + E) / 2 + 1]) if (e !== hall || Math.abs((i + 0.5) * s - e.l / 2) > 8) { put(M.dark, box(e.fr, (i + 0.5) * s, -0.02, y, 1.7, 1.9, 0.12), fid); put(M.white, box(e.fr, (i + 0.5) * s, -0.14, y - 0.16, 2, 0.14, 0.26), fid); }
+    for (let i = 0; i < n; i++) for (const y of [PL + 0.9, G + 1, (G + E) / 2 + 1]) if (e !== hall || Math.abs((i + 0.5) * s - e.l / 2) > 8) { jendela(e.fr, (i + 0.5) * s, y, 1.7, 1.9, fid); put(M.white, box(e.fr, (i + 0.5) * s, -0.14, y - 0.16, 2, 0.14, 0.26), fid); }
   }
   if (hall) {
     const u = hall.l / 2, w = Math.min(12, hall.l - 3), y = G + 0.6, h = E - G - 1.6; LMK.put(ctx.winIstana, box(hall.fr, u, -0.03, y, w, h, 0.1), fid, { keepMacro: true });

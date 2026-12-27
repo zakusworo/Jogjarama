@@ -39,7 +39,7 @@ export class Pita {
     for (let i = 0; i < n; i++) { let v = 0; for (let j = 0; j < k; j++) v += this.ada ? this.B[i * k + j].n / this.maks : Math.min(1, ramai((i * k + j) / 12)); v /= k; const t = v ? Math.max(1.5, v * (h - 3)) : 0; g.fillStyle = (i + 1) * k <= kini + 1 ? W.lalu : W.nanti; g.fillRect(i * L + L * 0.14, h - t, L * 0.72, t); } g.fillStyle = W.garis; g.fillRect(0, h - 1, w, 1);
   }
   segar() {
-    const { detik, cuacaKini: c, fase } = this.app, m = Math.floor(detik / 60), q = pasaran(Date.now(), document.documentElement.lang); tulis(this.jam, jamTeks(detik)); tulis(this.hari, `${q.hari} ${q.pasaran}`); if (!this.r.matches(':active')) this.r.value = m; this.r.setAttribute('aria-valuetext', jamTeks(detik)); this.jarum.style.left = `${detik / 864}%`;
+    const { detik, cuacaKini: c, fase } = this.app, m = Math.floor(detik / 60), q = pasaran(this.app.saat, document.documentElement.lang); tulis(this.jam, jamTeks(detik)); tulis(this.hari, `${q.hari} ${q.pasaran}`); if (!this.r.matches(':active')) this.r.value = m; this.r.setAttribute('aria-valuetext', jamTeks(detik)); this.jarum.style.left = `${detik / 864}%`;
     const g = c === 'cerah' && U.uNight.value > 0.45 ? 'malam' : c; if (g !== this.g) { this.g = g; this.ic.replaceChildren(ikon(g)); } tulis(this.cu, T(c)); tulis(this.fa, T(fase.kunci)); this.cuaca.title = T('cuacaKe'); this.baca(); this.gambar();
   }
 }

@@ -22,13 +22,13 @@ const span = (uv, v) => {
 };
 
 /** Main hall between the tracks: green gabled roof with a ridge vent behind the white art deco east front of 1928. */
-function hall(ctx, { M, put, keep, frame, wallBox }, b, p) {
+function hall(ctx, { M, put, keep, frame, wallBox, jendela }, b, p) {
   const { FT, LK, LMK, box, cyl, edges, ext, tris, quad } = ctx, { fid, ring } = b, o = wallBox(ring), E = 5.4, T = p.h;
   put(M.stone, ext([LK.offR(ring, 0.1)], -0.15, 0.5), fid);
   put(M.white, ext([ring], 0.5, E), fid);
   for (const e of edges(ring, 4)) {
     const n = Math.max(1, Math.floor(e.l / 4)), s = e.l / n;
-    for (let i = 0; i < n; i++) { put(M.dark, box(e.fr, (i + 0.5) * s, -0.02, 1.2, 1.7, 2.7, 0.12), fid); put(M.cream, box(e.fr, (i + 0.5) * s, -0.08, 3.9, 2.1, 0.18, 0.2), fid); }
+    for (let i = 0; i < n; i++) { jendela(e.fr, (i + 0.5) * s, 1.2, 1.7, 2.7, fid); put(M.cream, box(e.fr, (i + 0.5) * s, -0.08, 3.9, 2.1, 0.18, 0.2), fid); }
   }
   const u0 = o.u0 - 0.6, u1 = o.u1 - 1.2, v0 = o.v0 - 0.8, v1 = o.v1 + 0.8, m = (v0 + v1) / 2;
   const slab = (a, c, ya, yc) => quad(o.P3(u0, a, ya), o.P3(u1, a, ya), o.P3(u1, c, yc), o.P3(u0, c, yc));
@@ -103,15 +103,15 @@ function canopy(ctx, { M, put, keep, frame, wallBox }, b, p) {
 }
 
 /** White single-storey range with a shallow tiled roof; returns its eave height. */
-function range(ctx, { M, put, wallBox }, b, E, tone, rise) {
+function range(ctx, { M, R, put, wallBox, jendela }, b, E, tone, rise) {
   const { LK, LMK, box, edges, ext } = ctx, { fid, ring } = b, o = wallBox(ring);
   put(M.stone, ext([LK.offR(ring, 0.1)], -0.15, 0.6), fid);
   put(M.white, ext([ring], 0.6, E), fid);
   for (const e of edges(ring, 5)) {
     const n = Math.max(1, Math.floor(e.l / 4.4)), s = e.l / n;
-    for (let i = 0; i < n; i++) { put(M.dark, box(e.fr, (i + 0.5) * s, -0.02, 1.0, 1.9, 2.4, 0.12), fid); put(M.green, box(e.fr, (i + 0.5) * s, -0.4, 3.6, 2.5, 0.12, 0.9), fid); }
+    for (let i = 0; i < n; i++) { jendela(e.fr, (i + 0.5) * s, 1, 1.9, 2.4, fid); put(M.green, box(e.fr, (i + 0.5) * s, -0.4, 3.6, 2.5, 0.12, 0.9), fid); }
   }
-  LMK.putC(ctx.stallLM, LK.polyLimasan(LK.offR(ring, 0.8), E, rise, 0.3, o.W * 0.45, 4), fid, tone);
+  LMK.putC(ctx.stallLM, LK.polyLimasan(LK.offR(ring, 0.8), E, rise, 0.3, o.W * 0.45, 4), fid, tone); R.tepi(LK.offR(ring, 0.8), E, tone);
 }
 
 /** South building with the grey drop-off canopy on its service lane. */
@@ -128,14 +128,13 @@ function south(ctx, kit, b, p) {
 
 /** Long platform building; the gabled front with a half-round window faces Jalan Lempuyangan. */
 function lempuyangan(ctx, kit, b, p) {
-  const { FT, box, tris } = ctx, { M, put, keep, frame } = kit, { fid } = b, f = frame(6336, 828, Math.PI / 2 + 0.08), W = 15;
+  const { FT, box, tris } = ctx, { M, put, keep, frame, jendela } = kit, { fid } = b, f = frame(6336, 828, Math.PI / 2 + 0.08), W = 15;
   range(ctx, kit, b, 4.7, 0x5c5f60, 2.6);
   put(M.white, box(f, -1.6, 0, -0.15, 3.6, 6.75, W), fid);
   put(M.white, tris([f.P3(0.22, -W / 2, 6.6), f.P3(0.22, W / 2, 6.6), f.P3(0.22, 0, p.h)], true), fid);
   for (const s of [-1, 1]) {
     put(M.cream, tris(ctx.quad(f.P3(-3.4, s * (W / 2 + 0.2), 6.5), f.P3(0.5, s * (W / 2 + 0.2), 6.5), f.P3(0.5, 0, p.h + 0.1), f.P3(-3.4, 0, p.h + 0.1)), true), fid);
-    put(M.dark, box(f, 0.22, s * 5.4, 2.9, 0.12, 2.6, 1.3), fid);
-    put(M.dark, box(f, 0.22, s * 5.4, 0.8, 0.12, 1.3, 1.7), fid);
+    const g = frame(...f.P(0.2, s * 5.4), f.a + Math.PI / 2); jendela(g, 0, 2.9, 1.3, 2.6, fid); jendela(g, 0, 0.8, 1.7, 1.3, fid);
   }
   const fan = [];
   for (let i = 0; i < 8; i++) { const a = Math.PI * i / 8, c = Math.PI * (i + 1) / 8; fan.push(f.P3(0.27, 0, 3.75), f.P3(0.27, Math.cos(a) * 1.9, 3.75 + Math.sin(a) * 1.9), f.P3(0.27, Math.cos(c) * 1.9, 3.75 + Math.sin(c) * 1.9)); }

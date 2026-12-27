@@ -19,6 +19,9 @@ Street noise followed the number of vehicles on the whole map. The city map alwa
 | Masjid Gedhe Mataram, Kotagede | Kentongan and bedug at the five prayer times | The old bedug is still played at prayer time [7]; the slit drum before it is general custom |
 | Kotagede | Small hammers of silversmiths, Monday to Saturday from 8:00 to 16:00 | Silver craft is real [8]; that it is heard at the mosque, and the hours: guess |
 | Klenteng Fuk Ling Miau | A bronze bell now and then | Guess |
+| Klenteng Poncowinatan | The bell, and in the morning some of the market of Kranggan nearby | Guess |
+| House of Raminten, Tempo Gelato, Taru Martani | People talking in the opening hours | Guess, also the hours |
+| Churches of Kotabaru and Pugeran, Masjid Jogokariyan, Museum Sonobudoyo, Pura Jagatnatha | Quiet yard: birds, leaves, a broom in the morning at the mosque, doves at the museum, rice field insects at night by the temple. No prayer or bell | Guess |
 | Gembira Loka | Siamang, peacock and parrots, visitors from 8:00 to 16:00 | Siamang and peacocks are in the collection; opening hours differ between sources, 8:00 to 16:00 is the most common [9] |
 | Prambanan | Gamelan on Tuesday, Thursday and Saturday from 19:30 to 21:00 | The ticket page of the Ramayana ballet, November and December 2026 [10] |
 | Bunker Kaliadem, Museum Sisa Hartaku | Jeeps, wind | Jeep tours stop there [11] |

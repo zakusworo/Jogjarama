@@ -239,6 +239,7 @@ void main(){ vec3 n = normalize(cross(dFdx(vV), dFdy(vV))), N = normalize(n * ma
   if (daun) ; else if (vK > 11.5 && vK < 12.5) { c = mix(c * .5, uSky * .5, .35); glow = uNight * vec3(1., .78, .5) * .35; } else if (vK > 12.5 && vK < 13.5) glow = a * (.15 + uNight * 3.); else if (vK > 36.5) { // 37: glass of a car, dark with a clear mirror; 38: bright metal
     vec3 E = normalize(-vV) * mat3(viewMatrix), R = reflect(-E, N); float q = 1. - max(0., dot(E, N)), kilat = uSunC.g * sh; if (vK > 37.5) c = c * .35 + cermin(R) * a * 1.15 + uSunC * sh * pow(max(0., dot(R, uSun)), 50.) * .8; else c = c * .6 + cermin(R) * (.1 + .72 * q * q * q * q) + uSunC * sh * pow(max(0., dot(R, uSun)), 220.) * 3.; }
   else if (vK > 20.5) { c = a * .25; glow = a * mix(2.2, 3.2, uNight); } else if (vK > 18.5) { vec3 E = normalize(-vV) * mat3(viewMatrix), R = reflect(-E, N); float q = 1. - max(0., dot(E, N)); c = c * (1. - .3 * q * q) + cermin(R) * (.035 + .5 * q * q * q * q) * step(.5, vH) + uSunC * sh * (pow(max(0., dot(R, uSun)), 160.) * 1.8 + pow(max(0., dot(R, uSun)), 18.) * .1); }
+  /* uB.w between .1 and .5: a festive thing with its own lamps, seen at night */ if (uB.w > .1 && uB.w < .5) glow += a * uNight * (.55 + .45 * max(0., N.y) + .2 * abs(N.x)) * uB.w * 4.;
   o = vec4(akhir(c + glow, length(vV) * uDekat), 1.); }`;
 
 /**

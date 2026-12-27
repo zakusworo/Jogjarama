@@ -1,11 +1,14 @@
 import * as THREE from 'three';
+import { rinciKit } from './rinci.js';
 
 /** Shared Yogyakarta palette and Javanese hall / Indies builders on top of the landmark toolkit. */
 export function yogyaKit(ctx) {
   const { LK, LMK, FT, archSolidPBR, box, cyl, edges, ext, tris, quad, tileM, lampLM } = ctx;
   const { frame, offR, hip } = { ...LK, hip: ctx.hip };
+  const R = rinciKit(ctx);
   const solid = (key, color, roughness = 0.62, metalness = 0.02) =>
     archSolidPBR(new THREE.MeshStandardMaterial({ color, roughness, metalness }), key, { scale: 0.42, wetK: 0.2 });
+  const neon = (key, color) => archSolidPBR(new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1, roughness: 0.6 }), key, { scale: 0.42, wetK: 0.2 });
   const M = {
     white: solid('ygWhite', 0xe9e4d6), cream: solid('ygCream', 0xe4d6b0), green: solid('ygGreen', 0x1f4d3a, 0.5),
     gold: solid('ygGold', 0xc79a3a, 0.34, 0.6), red: solid('ygRed', 0x7d2a22, 0.6), stone: solid('ygStone', 0x5a5c5e, 0.8),
@@ -14,6 +17,8 @@ export function yogyaKit(ctx) {
     orange: solid('ygOrange', 0xc4581f, 0.6), ruin: solid('ygRuin', 0xb99a82, 0.86),
     brick: solid('ygBrick', 0x8f5138, 0.88), weathered: solid('ygWeathered', 0xa8937a, 0.88), tile: solid('ygTile', 0xb0521f, 0.84), pave: solid('ygPave', 0x77787a, 0.86), moat: solid('ygMoat', 0x3f5248, 0.12),
     lapuk: solid('ygLapuk', 0xd9ccb4, 0.92), jambon: solid('ygJambon', 0xdcbfa8, 0.92), // old lime plaster: bare and pink
+    yellow: solid('ygYellow', 0xe0b020, 0.6), blue: solid('ygBlue', 0x1f4f9a, 0.6), teal: solid('ygTeal', 0x1f8f88, 0.6), black: solid('ygBlack', 0x1c1b1a, 0.6),
+    neonHijau: neon('ygNeonHijau', 0x3fe07a), neonMerah: neon('ygNeonMerah', 0xff4a3a), neonPutih: neon('ygNeonPutih', 0xfff2d8), // signs that light up at night
     zinc: solid('ygZinc', 0x6c2418, 0.8, 0.04), // painted corrugated sheet on Pagelaran and the tratag
   };
   /** Matte roof cover coloured per vertex. */
@@ -51,6 +56,12 @@ export function yogyaKit(ctx) {
     if (ridge) LMK.putC(ctx.stallLM, box(fr, cu, cv, y1 - 0.1, 2 * U1 + 0.4, 0.4, 2 * V1 + 0.4), fid, hex);
   };
 
+  /** Slope with caps over its corners, its ridge, and the row of tile ends along the eave. */
+  const tingkat = (mat, fr, cu, cv, U0, V0, y0, U1, V1, y1, fid, polos) => {
+    put(mat, slope(fr, cu, cv, U0, V0, y0, U1, V1, y1), fid); const c = mat.color ? mat.color.getHex() : 0x74371f, p = (s, t, U, V, y) => fr.P3(cu + s * U, cv + t * V, y), k = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    if (!polos) { R.bubungan(k.map(a => [p(...a, U0, V0, y0), p(...a, U1, V1, y1)]), c, 0.26); if ((U1 < 0.6) !== (V1 < 0.6)) R.bubungan([[p(U1 < 0.6 ? 0 : -1, U1 < 0.6 ? -1 : 0, U1, V1, y1), p(U1 < 0.6 ? 0 : 1, U1 < 0.6 ? 1 : 0, U1, V1, y1)]], c, 0.3); }
+    k.forEach((a, i) => { const b = k[(i + 1) % 4], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; R.bibir(p(...a, U0, V0, y0), p(...b, U0, V0, y0), [fr.u[0] * m[0] + fr.v[0] * m[1], fr.u[1] * m[0] + fr.v[1] * m[1]], c); });
+  };
   /** Javanese roof on an oriented box. Returns the top height. */
   const javaRoof = (o, fid, { kind, yEave, yTop, over = 1.1, tiers = 3, trim = M.gold, mat = M.genteng, clere = M.white, hips }) => {
     const cu = (o.u0 + o.u1) / 2, cv = (o.v0 + o.v1) / 2, U = o.L / 2 + over, V = o.W / 2 + over, H = yTop - yEave;
@@ -61,7 +72,7 @@ export function yogyaKit(ctx) {
       let y = yEave, u = U, v = V;
       for (let i = 0; i < tiers; i++) {
         const last = i === tiers - 1, k = last ? 0.02 : 0.68, h = H * (last ? 0.44 : 0.56 / (tiers - 1)) - (last ? 0 : 0.7);
-        put(mat, slope(o, cu, cv, u, v, y, u * k, v * k, y + h), fid);
+        tingkat(mat, o, cu, cv, u, v, y, u * k, v * k, y + h, fid);
         y += h;
         if (!last) { // clerestory between the stacked roofs
           put(clere, box(o, cu, cv, y - 0.25, 2 * u * k - 0.5, 0.95, 2 * v * k - 0.5), fid);
@@ -75,13 +86,13 @@ export function yogyaKit(ctx) {
     const long = U >= V, S = Math.min(U, V);
     if (kind === 'joglo') { // shallow skirt, then the steep brunjung
       const kU = U - S * 0.56, kV = V - S * 0.56, ym = yEave + H * 0.36, r = S * 0.05;
-      put(mat, slope(o, cu, cv, U, V, yEave, kU, kV, ym), fid);
-      put(mat, slope(o, cu, cv, kU, kV, ym, long ? Math.max(r, kU - kV * 0.72) : r, long ? r : Math.max(r, kV - kU * 0.72), yTop), fid);
+      tingkat(mat, o, cu, cv, U, V, yEave, kU, kV, ym, fid, hips);
+      tingkat(mat, o, cu, cv, kU, kV, ym, long ? Math.max(r, kU - kV * 0.72) : r, long ? r : Math.max(r, kV - kU * 0.72), yTop, fid, hips);
       if (hips) { hipBars(o, cu, cv, U, V, yEave, kU, kV, ym, fid, hips); hipBars(o, cu, cv, kU, kV, ym, long ? Math.max(r, kU - kV * 0.72) : r, long ? r : Math.max(r, kV - kU * 0.72), yTop, fid, hips, true); }
     } else {
       const m = 0.42, ym = yEave + H * 0.34, uM = U - S * m, vM = V - S * m;
-      put(mat, slope(o, cu, cv, U, V, yEave, uM, vM, ym), fid);
-      put(mat, slope(o, cu, cv, uM, vM, ym, long ? uM - vM * 0.9 : 0.12, long ? 0.12 : vM - uM * 0.9, yTop), fid);
+      tingkat(mat, o, cu, cv, U, V, yEave, uM, vM, ym, fid, hips);
+      tingkat(mat, o, cu, cv, uM, vM, ym, long ? uM - vM * 0.9 : 0.12, long ? 0.12 : vM - uM * 0.9, yTop, fid, hips);
       if (hips) { hipBars(o, cu, cv, U, V, yEave, uM, vM, ym, fid, hips); hipBars(o, cu, cv, uM, vM, ym, long ? uM - vM * 0.9 : 0.12, long ? 0.12 : vM - uM * 0.9, yTop, fid, hips, true); }
     }
     const ridge = long ? Math.max(0.6, 2 * (U - V)) : Math.max(0.6, 2 * (V - U));
@@ -133,6 +144,7 @@ export function yogyaKit(ctx) {
         const n = Math.max(1, Math.round((e.l - 1) / 3.4)), s = e.l / n;
         for (let i = 0; i < n; i++) {
           put(M.green, box(e.fr, (i + 0.5) * s, 0.36, P + 0.25, 1.35, Math.min(2.6, eave - P - 0.8), 0.16), fid);
+          { const f = frame(...e.fr.P((i + 0.5) * s, 0.28), e.fr.a ?? Math.atan2(e.fr.u[1], e.fr.u[0])), H = Math.min(2.6, eave - P - 0.8); for (const q of [-0.33, 0.33]) { R.krepyak(f, q, 0, P + 0.25 + H * 0.45, 0.6, H * 0.5, 0x2f6a52); R.lis(f, q - 0.22, q + 0.22, P + 0.42, H * 0.3, -0.02, 0.035, 0x2f6a52); } R.lis(f, -0.02, 0.02, P + 0.25, H, 0, 0.05, 0x12382a); for (const q of [-0.76, 0.68]) R.lis(f, q, q + 0.08, P + 0.2, H + 0.1, 0, 0.09, 0xe9e4d6); }
           put(M.gold, box(e.fr, (i + 0.5) * s, 0.36, P + Math.min(2.6, eave - P - 0.8) + 0.25, 1.6, 0.14, 0.24), fid);
         }
       }
@@ -150,8 +162,9 @@ export function yogyaKit(ctx) {
     for (const e of edges(ring, 2.6)) {
       const n = Math.max(1, Math.floor((e.l - 0.8) / 3.4)), s = e.l / n, h = Math.min(3.2, eave - PL - 1.7);
       for (let i = 0; i < n; i++) {
-        put(M.dark, box(e.fr, (i + 0.5) * s, 0.0, PL + 0.75, 1.3, h, 0.1), fid);
-        for (const q of [-1, 1]) put(M.green, box(e.fr, (i + 0.5) * s + q * 0.95, -0.06, PL + 0.75, 0.56, h, 0.1), fid);
+        put(ctx.winIsq, box(e.fr, (i + 0.5) * s, 0.0, PL + 0.75, 1.3, h, 0.1), fid);
+        for (const q of [-1, 1]) { put(M.green, box(e.fr, (i + 0.5) * s + q * 0.95, -0.06, PL + 0.75, 0.56, h, 0.1), fid); R.krepyak(e.fr, (i + 0.5) * s + q * 0.95, 0.11, PL + 0.78, 0.56, h - 0.06, 0x2f6a52); }
+        for (const q of [-0.65, -0.03, 0.59]) R.lis(e.fr, (i + 0.5) * s + q, (i + 0.5) * s + q + 0.06, PL + 0.75, h, 0.04, 0.09, 0xe9e4d6); for (const q of [0.33, 0.66]) R.lis(e.fr, (i + 0.5) * s - 0.65, (i + 0.5) * s + 0.65, PL + 0.75 + h * q, 0.05, 0.04, 0.085, 0xe9e4d6); R.lis(e.fr, (i + 0.5) * s - 0.75, (i + 0.5) * s + 0.75, PL + 0.63, 0.12, 0, 0.2, 0xe4d6b0, 0.03);
         put(M.cream, box(e.fr, (i + 0.5) * s, -0.1, PL + 0.75 + h, 1.7, 0.2, 0.26), fid);
       }
     }
@@ -165,7 +178,7 @@ export function yogyaKit(ctx) {
         const v = mid + (i - (p.roofs - 1) / 2) * w;
         LMK.putC(ctx.stallLM, hip(fr, lo(0) + 5, hi(0) - 3, v - w / 2 + 0.15, v + w / 2 - 0.15, eave + 0.1, p.h), fid, p.roofTone);
       }
-    } else LMK.putC(ctx.stallLM, ctx.LK.polyLimasan(offR(ring, 0.5), eave, p.h - eave, 0.35, Math.min(o.L, o.W) * 0.46, 4), fid, p.roofTone);
+    } else LMK.putC(ctx.stallLM, ctx.LK.polyLimasan(offR(ring, 0.5), eave, p.h - eave, 0.35, Math.min(o.L, o.W) * 0.46, 4), fid, p.roofTone), R.tepi(offR(ring, 0.5), eave, p.roofTone);
     if (p.portico) {
       const f = p.face, W = Math.min(22, (Math.abs(f[0]) > 0.5 ? extent(ring, 1) : extent(ring, 0)) * 0.42);
       const reach = Math.max(...ring.map(q => (q[0] - b.cx) * f[0] + (q[1] - b.cz) * f[1]));
@@ -201,5 +214,8 @@ export function yogyaKit(ctx) {
     const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
     return archSolidPBR(new THREE.MeshStandardMaterial({ color: new THREE.Color(1.5, 1.5, 1.42), vertexColors: true, map: t, roughness: 0.96, metalness: 0 }), 'ygTajuk', { scale: 0.42, wetK: 0.2 });
   };
-  return { M, tint, tajuk, put, keep, slope, wallBox, javaRoof, hall, colonial, frame };
+  /** Window on a wall frame: glass that reflects and lights up at night, with its frame, bars and sill. */
+  const jendela = (fr, u, y, w, h, fid, hex = 0xe9e4d6) => { put(ctx.winIsq, box(fr, u, -0.02, y, w, h, 0.12), fid); R.jendela(fr, u, -0.08, y, w, h, hex); };
+
+  return { M, R, jendela, tint, tajuk, put, keep, slope, wallBox, javaRoof, hall, colonial, frame };
 }

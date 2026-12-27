@@ -26,6 +26,8 @@ import { ruteBus } from '../ringan/bake/rute-bus.mjs';
 import { aturan } from '../ringan/bake/searah.mjs';
 import { haluskanPasir } from '../ringan/bake/tengara.mjs';
 import { YOGYA_MAPS } from '../src/data/yogya-maps.js';
+import * as HIAS from '../ringan/src/hias.js';
+import { BATAS, berikut, hariDari, hariIni, RAYA, raya, rayaPada, saatHari, teksHari, tutupJalan } from '../ringan/src/kalender.js';
 
 const bus = (o = {}) => ({ jenis: 'bus', ref: '1A', nama: 'Uji 1A', warna: '#e63946', dari: 'A', ke: 'C', jeda: 10, jam: 'Mo-Su 05:30-20:30', p: [0, 0, 1000, 0, 1000, 800, 2000, 800], h: [['A', 0], ['B', 900], ['C', 2700]], ...o });
 
@@ -316,4 +318,24 @@ test('people, motorcycles, vehicles and aircraft are closed shapes that face out
     assert.ok(I.length / 3 <= batas && I.length > paling, `${k}: ${I.length / 3} triangles`); const [salah, semua] = balik(P, I); assert.ok(salah <= semua * 0.04, `${k}: ${salah} of ${semua} pieces are inside out`);
   }
   const b = bentukBurung(), sisi = b.map(q => q[0]); assert.ok(b.length % 3 === 0 && b.length < 600 && b.flat().every(Number.isFinite)); assert.ok(Math.abs(Math.max(...sisi) - 0.325) < 1e-9 && Math.abs(Math.min(...sisi) + 0.325) < 1e-9, 'span of a pigeon');
+});
+
+test('celebrations fall on their days, and hours after midnight belong to the evening before', () => {
+  const pada = (t, jam, map) => rayaPada(hariDari(t), jam, map).map(r => r.id); assert.equal(teksHari(hariIni(Date.UTC(2026, 11, 24, 17))), '2026-12-25'); assert.equal(teksHari(hariIni(Date.UTC(2026, 11, 24, 16, 59))), '2026-12-24'); assert.equal(hariIni(saatHari(hariDari('2027-03-10'), 1)), hariDari('2027-03-10'));
+  assert.ok(pada('2026-12-25', 12, 'kota').includes('natal')); assert.ok(!pada('2026-12-26', 12, 'kota').includes('natal')); assert.ok(!pada('2026-12-25', 12, 'prambanan').includes('natal')); assert.ok(pada('2027-01-01', 0.2).includes('tahunBaru')); assert.ok(!pada('2027-01-01', 1).includes('tahunBaru'));
+  assert.ok(pada('2026-06-17', 1).includes('suro') && !pada('2026-06-16', 1).includes('suro')); assert.ok(pada('2026-03-18', 16).includes('ogoh') && pada('2027-03-07', 16).includes('ogoh')); assert.ok(pada('2026-08-17', 9).includes('merdeka'));
+  for (const r of RAYA) { const h = berikut(r, hariDari(BATAS[0])); assert.ok(h !== null && h <= hariDari(BATAS[1]), r.id); assert.ok(r.di.every(m => YOGYA_MAPS[m]), r.id); assert.ok(r.lihat >= r.jam[0] && r.lihat < r.jam[1], `${r.id} starts outside its hours`); assert.ok(rayaPada(h + Math.floor(r.lihat / 24), r.lihat % 24, r.di[0]).includes(r), r.id); }
+  const L = [raya('natal'), raya('wayang')], q = tutupJalan(L); assert.ok(q.test('Jalan Malioboro') && !q.test('Jalan Solo')); assert.equal(tutupJalan([raya('natal')]), null);
+});
+
+test('every celebration has a scene, its words and closed streets that exist', { skip: !fs.existsSync(new URL('kota/peta.json.gz', PETA)) && 'not baked; run npm run bake' }, async () => {
+  globalThis.localStorage ??= { getItem: () => null, setItem() {} }; globalThis.document ??= { createElement: () => ({ getContext: () => null }) }; const { ADEGAN, GEREJA, JALUR, rute } = await import('../ringan/src/perayaan.js'), { KATA } = await import('../ringan/src/bahasa.js'), P = JSON.parse(baca('kota', 'peta.json.gz')), L = new Lalin(P), nama = [...new Set(L.nama.filter(Boolean))];
+  assert.deepEqual(Object.keys(ADEGAN).sort(), RAYA.map(r => r.id).sort()); for (const r of RAYA) for (const b of ['en', 'id']) assert.ok(KATA[b][`r-${r.id}`] && KATA[b][`r-${r.id}I`], `${b}: ${r.id}`);
+  for (const r of RAYA) if (r.tutup) assert.ok(nama.some(n => tutupJalan([r]).test(n)), `${r.id} closes no street`);
+  for (const [k, titik] of Object.entries(JALUR)) { const J = rute(L, titik); assert.ok(J, `no way for ${k}`); for (const [x, z] of titik) assert.ok(Math.min(...Array.from({ length: Math.ceil(J.L / 5) }, (_, i) => { const q = J.at(i * 5, {}, 0); return Math.hypot(q.x - x, q.z - z); })) < 75, `${k} passes far from ${x}, ${z}`); }
+  const J = rute(L, JALUR.beteng).L; assert.ok(J > 4000 && J < 6500, `the walk around the fortress is ${J} m`); for (const [x, z, r, T] of GEREJA) for (const [a, b] of T) assert.ok(Math.hypot(a - x, b - z) < r + 18, `a tree far from the church at ${x}`);
+});
+
+test('the models of the celebrations are sound and light enough', () => {
+  for (const [k, f] of Object.entries(HIAS)) { const h = f(), { P: p, I } = h.larik(); assert.ok(I.length / 3 <= 7500, `${k}: ${I.length / 3} triangles`); assert.ok(p.length / 4 < 65536, k); for (let i = 0; i < h.P.length; i++) assert.ok(h.P[i].every(v => Number.isFinite(v) && Math.abs(v) < 32.7) && h.N[i].every(Number.isFinite), `${k}: point ${i}`); }
 });

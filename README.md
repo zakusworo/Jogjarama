@@ -63,13 +63,17 @@ On the Glagah map, aircraft land at Yogyakarta International Airport, taxi to a 
 |---|---|
 | ![Jets at the jet bridges of the terminal](docs/screenshots/ringan/apron.jpg)<br>On the apron | ![A jet climbs from the runway with the sea behind it](docs/screenshots/ringan/take-off.jpg)<br>Take-off |
 
-### Visit 66 places
+### Visit 76 places
 
 The Places page lists them from north to south, along the line that joins Merapi, Tugu, the Kraton and the sea. Each has its own sound: waves along the coast, gamelan in the Kraton before noon, silversmiths in Kotagede. Quiet places are quiet.
+
+Mosques, churches, a Hindu temple and Chinese temples, the shop fronts of Malioboro, cafes and museums are modelled after photographs. The [dossier](docs/research/yogya-landmarks.md) names the pictures and says what is still a guess.
 
 | | |
 |---|---|
 | ![Dark and red roofs around the sand courts of the Kraton](docs/screenshots/yogya/kraton.jpg)<br>The Kraton | ![Pools, tower and walls of Taman Sari](docs/screenshots/ringan/taman-sari.jpg)<br>Taman Sari |
+| ![Chinese temple with a curved roof and dragons](docs/screenshots/yogya/klenteng-poncowinatan.jpg)<br>Klenteng Poncowinatan | ![Church with a wide shingled pyramid roof](docs/screenshots/yogya/gereja-pugeran.jpg)<br>Church of Pugeran |
+| ![Mosque with turquoise trims and a pale dome](docs/screenshots/yogya/masjid-jogokariyan.jpg)<br>Masjid Jogokariyan | ![Old gabled shop fronts and a bus on Malioboro](docs/screenshots/yogya/malioboro-shops.jpg)<br>Old shop fronts on Malioboro |
 | ![The main temples of Prambanan](docs/screenshots/yogya/prambanan.jpg)<br>Candi Prambanan | ![Surf and dark sand at Parangtritis](docs/screenshots/yogya/parangtritis.jpg)<br>Pantai Parangtritis |
 
 More pictures are in the [gallery](docs/gallery.md).
@@ -77,6 +81,14 @@ More pictures are in the [gallery](docs/gallery.md).
 ### Change the day
 
 Choose the hour, rain or a thunderstorm, and one of eight kinds of day, such as Ramadan, Lebaran or car-free Malioboro. The miniature look comes from a lens that blurs what is near and far; K turns it off.
+
+Pick a date on the Day page and the city celebrates it. On 25 December Santa and his reindeer circle the church nearest to you. There are fireworks on New Year's Eve, a dragon on Malioboro, ogoh-ogoh at Prambanan, the food mountains of the Garebeg with palace guards and elephants, the silent walk of 1 Sura, kites over Parangkusumo and more. The scenes are simulated, and some are plain fun; the [dossier](docs/research/yogya-celebrations.md) says which.
+
+![Santa and nine reindeer fly over the church of Kotabaru at night](docs/screenshots/yogya/raya-santa.jpg)
+
+| | |
+|---|---|
+| ![Palace guards in red walk ahead of cones of food](docs/screenshots/yogya/raya-garebeg.jpg)<br>Garebeg of the palace | ![Lit floats with leaf-shaped figures and an elephant god on Malioboro](docs/screenshots/yogya/raya-wayang.jpg)<br>Wayang Jogja Night Carnival |
 
 ### Break it, then send the robot
 
@@ -130,7 +142,7 @@ The city map is 5.75 x 7.8 km, with 157,908 buildings and 13,755 stretches of st
 | From photographs | The look of the landmarks. Sources and guesses are in the [city](docs/research/yogya-landmarks.md) and [province](docs/research/diy-landmarks.md) dossiers |
 | Computed | Where each bus should be now, from its route and interval. This is not GPS |
 | Estimated | Most heights, and everything about ordinary buildings except their outline |
-| Simulated or invented | Street traffic, delays, train times, light timing, flights, weather, people, animals, disasters and their damage |
+| Simulated or invented | Street traffic, delays, train times, light timing, flights, weather, people, animals, celebrations, disasters and their damage |
 
 People on the street have no homes or jobs, buildings have no interiors, and the city map is flat. Hills are drawn only on the maps outside it.
 

@@ -197,3 +197,5 @@ body.polos { display: block; padding: 0; } .polos > :is(#pita, #waktu, #indeks, 
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media (forced-colors: active) { .tekan[aria-pressed=true], .tekan[aria-selected=true], .pilihan input:checked + span, #indeks button[aria-expanded=true] { outline: 3px solid Highlight; } }
+#tanggal { flex: 1; min-width: 0; min-height: 44px; padding: 0 10px; background: var(--dasar); border: 1px solid var(--tepi); border-radius: 9px; color: inherit; font: inherit; color-scheme: inherit; }
+.tanggalan { display: flex; gap: 6px; margin-bottom: 8px; } .raya .kini { padding: 10px 0 4px; } .raya .kini .catatan { margin: 4px 0 10px; }

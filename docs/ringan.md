@@ -126,6 +126,7 @@ Loops are fetched when first heard and dropped after 30 s of silence, because on
 | `ringan/blender/` | Blender scripts for the models |
 | `ringan/src/label.js`, `peta-kecil.js`, `periksa.js` | Names on the map, overview map, inspector |
 | `ringan/src/jadwal.js` | Kinds of day, Javanese calendar, simulated weather and wind |
+| `ringan/src/kalender.js`, `perayaan.js`, `hias.js` | Celebrations: their days, without drawing; the scenes; their models |
 | `ringan/src/bencana.js`, `rusak.js`, `zarah.js`, `tripod.js`, `gunung.js` | Disasters, damage store, smoke and fire, tripods, Merapi and Merbabu |
 | `ringan/src/laga.js`, `akhir.js`, `petarung.js` | Robot battle: director; opponents and endings; what each fighter can do |
 | `ringan/src/raga.js` | Plays the motions of a rigged body: transitions, planted feet, springs, head and tail |
@@ -139,6 +140,14 @@ Loops are fetched when first heard and dropped after 30 s of silence, because on
 | `ringan/src/bahasa.js` | All words, in English and Indonesian |
 
 The files in `ringan/public/peta/` are generated and not in the repository (184 MB for all 13 maps, 30 MB of it wall parts of the city).
+
+## Celebrations
+
+A chosen date (`app.tanggal`, `?tanggal=2026-12-25`) replaces today everywhere: weekday, kind of day, weather, moon, prayer times. `app.saat` is that moment in milliseconds. New code asks it and not `Date.now()`. "Live" clears the date.
+
+`kalender.js` says which celebrations are on at an hour of a day. `perayaan.js` holds one function for each in `ADEGAN`. It runs when the day comes, may build models then, and returns `maju(dt, t)`, which writes instances anew in every frame, `lihat()` for the camera and, if something can be followed, `ikut()`. To add one: a line in `RAYA`, a scene in `ADEGAN`, the words `r-<id>` and `r-<id>I` in both languages, and a row in `docs/research/yogya-celebrations.md`. A test compares the four.
+
+Models that carry lamps are lit a little at night through `uB.w` between 0.1 and 0.5 in the shader. Fireworks and the trail of the sleigh are particles of the kind `kembang` in `zarah.js`.
 
 ## What is real and what is not
 
@@ -187,6 +196,7 @@ node ringan/bake/searah.mjs                            # reads the raw map tiles
 
 - **Fronts:** offices use one of five patterns (curtain wall, ribbon windows, pilasters and others) and shops one of four, chosen by the building's number. Awnings, blade signs, air conditioners, stair houses and tanks are real triangles and are drawn up to 1 km away. Windows are recessed: the shader shifts the pane against the wall by the direction of view and shades the sides of the opening. Open shops have depth in the same way.
 - **Parts on walls and roofs:** eaves, ridge caps, window hoods, sills, balconies, pilasters, sun shades and porches (`ringan/bake/rincian.mjs`). Each part is a box stored as one record of 24 bytes, and the shader makes its corners. They lie in files of their own (`r_*.bin.gz`), are fetched for the tiles around the camera only, and are drawn up to 430 m, small ones up to 95 m. Their places follow the window pattern of the shader, so a change to that pattern in `bahan.js` must be made in `rincian.mjs` too. Some low houses get a roof with two pitches after the joglo. All of this is invented, not surveyed.
+- **Parts on landmarks:** the builders add window frames, sills, glazing bars, louvres, ridge caps and tile edges through `src/world/landmarks/yogya/rinci.js`. They use the same records and the same distances. `B.pane` and `B.arch` with a glass colour, and `B.hip`, `B.gable` and `B.frustum`, add theirs without being asked; other parts come from `B.R`.
 - **Trees:** the common kinds have crowns of uneven clumps. Cards on the clumps carry leaves that the shader cuts out. From 110 m on they leave one by one, and far away a tree is a simple ball with smooth shading, on a stem if its crown starts high.
 - **Round parts:** columns, domes, bells and statues of the landmarks get smooth normals while baking. How far an edge may turn before it stays sharp depends on the width of the face, so walls and roofs keep their edges.
 - **Vehicles:** close to the camera detailed models are drawn, beyond that simple ones. Six kinds of car are built by `ringan/src/mobil.js` when the page opens, in two levels of detail; the change is at about 62 m. They are generic types, not models of a make. The truck comes from JakSim (`kendaraan.bin.gz`, made by `npm run bake`). Motorcycles, bicycles, becak, horse carts, buses and trains were built for this engine. A vehicle keeps its model and paint.

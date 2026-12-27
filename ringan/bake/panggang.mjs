@@ -134,6 +134,9 @@ for (const s of R.solids) {
   for (let i = 0; i < p.length; i += 9) { const T = tile((p[i] + p[i + 3] + p[i + 6]) / 3, (p[i + 2] + p[i + 5] + p[i + 8]) / 3), J = T.tengara, batu = dasar && andesit(c, i); let n = N?.[i / 9]; if (batu && !n) { const a = [p[i + 3] - p[i], p[i + 4] - p[i + 1], p[i + 5] - p[i + 2]], b = [p[i + 6] - p[i], p[i + 7] - p[i + 1], p[i + 8] - p[i + 2]], f = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(...f) || 1; n = [...f, ...f, ...f].map(v => v / l); } const jenis = batu ? JENIS.batu : n ? (relief ? JENIS.relief : kind === JENIS.lapuk ? JENIS.lapukHalus : JENIS.halus) : kind; J.room(3); const v = [0, 3, 6].map(k => J.weld(p[i + k], p[i + k + 1], p[i + k + 2], [c[i + k], c[i + k + 1], c[i + k + 2]], jenis, n ? { h: bungkus(n[k]), seed: bungkus(n[k + 1]), v: bungkus(n[k + 2]) } : undefined)); J.tri(...v); nt++; }
 }
 
+// parts of the landmarks that only show from near (src/world/landmarks/yogya/rinci.js)
+for (const [x, y0, z, ux, uz, l, o, d, th, hex, turun, naik] of ctx.RINCI || []) tile(x + ux * l / 2, z + uz * l / 2).rinci.tambah(x, y0, z, ux, uz, l, o, d, th, rgb(hex), 0, JENIS.polos, turun, naik);
+
 // plants and other shared shapes
 const shapes = new Map(), shapeId = (name, geo) => { if (!shapes.has(name)) shapes.set(name, { id: shapes.size, geo }); return shapes.get(name).id; }; let np = 0;
 const { TUMBUHAN: LAMA_T } = await import(new URL('src/world/landmarks/yogya/tetumbuhan.js', root).href), TUMBUHAN = { ...LAMA_T, ...POHON }, KEND = kendaraan();
@@ -149,7 +152,7 @@ for (const [x, z, jenis, s] of R.extraTrees) pohon(TUMBUHAN[jenis] ? jenis : 'po
 const relNear = dekat(rails.map(r => ({ p: r.p, w: 5 }))), hiasan = new Kisi(4); for (const s of R.solids) if (!/diy:(relief|sand|lanes)/.test(s.name)) for (let i = 0; i < s.p.length; i += 9) if (s.p[i + 1] < 6) hiasan.m.set(hiasan.key(s.p[i], s.p[i + 2]), [1]);
 const tapak = (YOGYA_MAPS[map].tapak || []).map(([lon, lat, r]) => [...mapXZ(map, lon, lat), r]), pasir = (ctx.DIY.beach || []).map(b => pts2(b.r)), situs = (ctx.DIY.situs || []).map(b => pts2(b.r)[0]);
 // Invented trees keep away from the fronts of the icons, from sports fields and from the open squares
-const { BERSIH } = KOTA ? await import(new URL('src/world/landmarks/yogya/ikon-sumbu.js', root).href) : { BERSIH: [] }, { IKON } = KOTA ? await import(new URL('src/world/landmarks/yogya/yogya-plan.js', root).href) : { IKON: [] }, ikon = new Kisi(40), lapang = areas.filter(a => /^(pi|sq)$/.test(a.t)).map(a => a.p[0]);
+const { BERSIH } = KOTA ? await import(new URL('src/world/landmarks/yogya/ikon-sumbu.js', root).href) : { BERSIH: [] }, { IKON } = KOTA ? await import(new URL('src/world/landmarks/yogya/yogya-plan.js', root).href) : { IKON: [] }, ikon = new Kisi(40), /* open ground: Alun-Alun Kidul is mapped as a park, but it is a bare field with two banyans */ lapang = areas.filter(a => /^(pi|sq)$/.test(a.t) || /alun.?alun/i.test(a.n || '')).map(a => a.p[0]);
 for (const id of IKON) { const b = R.byId.get(id); if (b) { const X = b.ring.map(q => q[0]), Z = b.ring.map(q => q[1]); ikon.add(b.ring, Math.min(...X) - 12, Math.min(...Z) - 12, Math.max(...X) + 12, Math.max(...Z) + 12); } }
 const jarakRing = (x, z, r) => { let m = 1e9; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], ux = b[0] - a[0], uz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz || 1))); m = Math.min(m, Math.hypot(a[0] + ux * t - x, a[1] + uz * t - z)); } return m; };
 const terbuka = (x, z) => !ikon.at(x, z).some(r => jarakRing(x, z, r) < 11) && !BERSIH.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2]) && !lapang.some(q => dalam(x, z, q));

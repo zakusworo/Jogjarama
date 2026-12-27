@@ -115,7 +115,7 @@ export class Mesin {
 
   /** Sun, sky and lamps for an hour of the day at Yogyakarta. */
   cahaya(jam, cuaca = this.cuaca) {
-    this.jam = jam; this.cuaca = cuaca; const now = new Date(), hari = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 864e5), dek = -23.44 * Math.cos(rad * 360 / 365 * (hari + 10)) * rad, lat = -7.79 * rad, H = (jam + 0.357 - 12) * 15 * rad;
+    this.jam = jam; this.cuaca = cuaca; const now = new Date(this.saat ?? Date.now()), hari = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 864e5), dek = -23.44 * Math.cos(rad * 360 / 365 * (hari + 10)) * rad, lat = -7.79 * rad, H = (jam + 0.357 - 12) * 15 * rad;
     const naik = Math.asin(Math.sin(lat) * Math.sin(dek) + Math.cos(lat) * Math.cos(dek) * Math.cos(H)), e = -Math.cos(dek) * Math.sin(H), n = Math.cos(lat) * Math.sin(dek) - Math.sin(lat) * Math.cos(dek) * Math.cos(H), t = naik / rad;
     const day = THREE.MathUtils.smoothstep(t, -5, 12), gold = THREE.MathUtils.smoothstep(t, -4, 3) * (1 - THREE.MathUtils.smoothstep(t, 6, 28)), awan = { cerah: 0, berawan: 0.62, hujan: 0.9, badai: 0.97 }[cuaca] || 0, basah = cuaca === 'hujan' || cuaca === 'badai', malam = 1 - THREE.MathUtils.smoothstep(t, -7, 5), L = t > -1 ? 1 : 0;
     const s = U.uSun.value; if (t > 1.5) s.set(e, Math.sin(naik), -n).normalize(); else s.set(0.38, 0.8, 0.46).normalize(); // moonlight keeps the shapes readable at night

@@ -11,7 +11,7 @@ const wallOf = (k, F, u, v, turn = 0) => k.frame(...F.P(u, v), F.a + turn + Math
 /** Church: gabled or hipped wings on the footprint, tall windows, towers and an optional gable front. */
 function church(k, b, p) {
   const { batch, frame, wallBox, front, wings, edges, offR } = k, B = batch(b.fid), o = wallBox(b.ring), E = p.eave, wall = p.wall ?? WHITE;
-  B.prism(p.stone ?? STONE, [offR(b.ring, 0.12)], -0.15, 0.9); B.prism(wall, [b.ring], 0.9, E);
+  B.prism(p.stone ?? STONE, [offR(b.ring, 0.12)], -0.15, 0.9); B.prism(wall, [b.ring], 0.9, E - 0.3);
   for (const e of edges(b.ring, 4)) { const m = Math.max(1, Math.round(e.l / 4.2)), s = e.l / m; for (let i = 0; i < m; i++) { B.arch(0xd8d2c2, e.fr, (i + 0.5) * s, -0.05, 1.7, 1.7, E * 0.42, p.tip); B.arch('blue', e.fr, (i + 0.5) * s, -0.13, 1.8, 1.3, E * 0.42, p.tip); } }
   let top = E;
   for (const [u0, u1, v0, v1] of wings(o, [b.ring]) || [[o.u0, o.u1, o.v0, o.v1]]) {

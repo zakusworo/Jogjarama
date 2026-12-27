@@ -11,6 +11,7 @@ Jogjarama shows Yogyakarta in 3D in the browser: the city and twelve smaller map
 | landmarks in the city, `src/world/landmarks/yogya/` | `docs/research/yogya-landmarks.md` |
 | the twelve other maps | `docs/research/diy-landmarks.md` |
 | directions of streets, bus lines | `docs/research/yogya-one-way.md` |
+| celebrations and their dates | `docs/research/yogya-celebrations.md` |
 | sounds | `docs/research/yogya-sound.md`, `ringan/public/audio/CREDITS.md` |
 | a file listed in `docs/jaksim.md` | `docs/jaksim.md` |
 
@@ -23,7 +24,7 @@ Jogjarama shows Yogyakarta in 3D in the browser: the city and twelve smaller map
 | `ringan/blender/` | Blender scripts for the attackers and the robot |
 | `ringan/uji/halaman.mjs` | Page test in Chrome |
 | `src/world/landmarks/yogya/` | Builders of the landmarks, run while baking |
-| `src/data/yogya-maps.js` | Registry of the 13 maps and their 66 places |
+| `src/data/yogya-maps.js` | Registry of the 13 maps and their 76 places |
 | `scripts/yogya/` | From OpenStreetMap to `public/data/`; the launcher `play.mjs` |
 | `tests/` | Node tests |
 

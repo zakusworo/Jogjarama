@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { put3DText } from '../text-3d.js';
+import { rinciKit } from './rinci.js';
 
 /**
  * Institutional buildings: campuses, hotels, churches. Each building is collected into one coloured mesh plus its
@@ -7,8 +8,8 @@ import { put3DText } from '../text-3d.js';
  */
 export function kampusKit(ctx, kit) {
   const { LK, LMK, FT, edges } = ctx, { wallBox, frame, keep } = kit;
-  const GLASS = { warm: ctx.winIstana, blue: ctx.winKat, grey: ctx.winIsq, lapuk: kit.M.lapuk, jambon: kit.M.jambon }; // glass and old plaster
-  const colour = new Map();
+  const GLASS = { warm: ctx.winIstana, blue: ctx.winKat, grey: ctx.winIsq, lapuk: kit.M.lapuk, jambon: kit.M.jambon, neonPutih: kit.M.neonPutih }; // glass and old plaster
+  const R = rinciKit(ctx), colour = new Map();
   const rgb = hex => {
     if (!colour.has(hex)) { const c = new THREE.Color(hex); colour.set(hex, [c.r, c.g, c.b].map(q => Math.min(255, Math.round(q * 255)))); }
     return colour.get(hex);
@@ -23,7 +24,8 @@ export function kampusKit(ctx, kit) {
 
   /** Collects faces by colour (a number) or material name (see GLASS); `done` sends them to the landmark mesh. */
   const batch = fid => {
-    const solid = { p: [], n: [], c: [] }, slope = { p: [], n: [], c: [] }, glass = {};
+    const solid = { p: [], n: [], c: [] }, slope = { p: [], n: [], c: [] }, glass = {}; let belakang = null; // last painted panel: the frame around the glass that follows it
+    const kusen = (key, fr, u, y) => (belakang && belakang.fr === fr && Math.abs(belakang.u - u) < 0.3 && Math.abs(belakang.y - y) < 0.7 ? belakang.key : R.KUSEN[key]), genteng = key => { const [a, b, c] = roofRgb(key); return a << 16 | b << 8 | c; };
     const tri = (key, a, b, c, out) => {
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
       let n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; const L = Math.hypot(...n);
@@ -35,8 +37,10 @@ export function kampusKit(ctx, kit) {
     };
     const quad = (key, a, b, c, d, out) => { tri(key, a, b, c, out); tri(key, a, c, d, out); };
     /** Upright rectangle facing out of an edge. */
-    const pane = (key, fr, u, v, y, w, h) =>
+    const pane = (key, fr, u, v, y, w, h) => {
+      if (R.KUSEN[key]) R.jendela(fr, u, v, y, w, h, kusen(key, fr, u, y)); else if (typeof key === 'number') belakang = { key, fr, u, y };
       quad(key, fr.P3(u - w / 2, v, y), fr.P3(u + w / 2, v, y), fr.P3(u + w / 2, v, y + h), fr.P3(u - w / 2, v, y + h), [-fr.v[0], 0, -fr.v[1]]);
+    };
     const box = (key, fr, u, v, y, du, h, dv) => {
       const P = (a, b, t) => fr.P3(u + a * du / 2, v + b * dv / 2, y + t * h), U = [fr.u[0], 0, fr.u[1]], V = [fr.v[0], 0, fr.v[1]], neg = q => q.map(t => -t);
       quad(key, P(-1, -1, 0), P(1, -1, 0), P(1, -1, 1), P(-1, -1, 1), neg(V)); quad(key, P(-1, 1, 0), P(1, 1, 0), P(1, 1, 1), P(-1, 1, 1), V);
@@ -53,7 +57,7 @@ export function kampusKit(ctx, kit) {
     };
     /** Upright prism on rings (outer ring first, then courts). */
     const prism = (key, rings, y0, y1, { cap = true, under = false } = {}) => {
-      for (const rg of rings) for (const e of edges(rg, 0.02)) pane(key, e.fr, e.l / 2, 0, y0, e.l, y1 - y0);
+      for (const rg of rings) for (const e of edges(rg, 0.02)) { quad(key, e.fr.P3(0, 0, y0), e.fr.P3(e.l, 0, y0), e.fr.P3(e.l, 0, y1), e.fr.P3(0, 0, y1), [-e.fr.v[0], 0, -e.fr.v[1]]); }
       if (!cap && !under) return;
       const V = rg => rg.map(q => new THREE.Vector2(q[0], -q[1])), all = rings.flat();
       for (const f of THREE.ShapeUtils.triangulateShape(V(rings[0]), rings.slice(1).map(V))) {
@@ -76,16 +80,18 @@ export function kampusKit(ctx, kit) {
     const hip = (key, fr, u0, u1, v0, v1, ye, yr) => {
       const long = u1 - u0 >= v1 - v0, hw = Math.min(u1 - u0, v1 - v0) / 2, um = (u0 + u1) / 2, vm = (v0 + v1) / 2;
       const A = fr.P3(u0, v0, ye), B = fr.P3(u1, v0, ye), C = fr.P3(u1, v1, ye), D = fr.P3(u0, v1, ye), up = [0, 1, 0];
-      const R = long ? [fr.P3(u0 + hw, vm, yr), fr.P3(u1 - hw, vm, yr)] : [fr.P3(um, v0 + hw, yr), fr.P3(um, v1 - hw, yr)];
-      if (long) { quad(key, A, B, R[1], R[0], up); quad(key, C, D, R[0], R[1], up); tri(key, D, A, R[0], up); tri(key, B, C, R[1], up); }
-      else { quad(key, B, C, R[1], R[0], up); quad(key, D, A, R[0], R[1], up); tri(key, A, B, R[0], up); tri(key, C, D, R[1], up); }
+      const R0 = long ? [fr.P3(u0 + hw, vm, yr), fr.P3(u1 - hw, vm, yr)] : [fr.P3(um, v0 + hw, yr), fr.P3(um, v1 - hw, yr)];
+      if (long) { quad(key, A, B, R0[1], R0[0], up); quad(key, C, D, R0[0], R0[1], up); tri(key, D, A, R0[0], up); tri(key, B, C, R0[1], up); }
+      else { quad(key, B, C, R0[1], R0[0], up); quad(key, D, A, R0[0], R0[1], up); tri(key, A, B, R0[0], up); tri(key, C, D, R0[1], up); }
       quad(key, A, B, C, D, [0, -1, 0]);
+      if (typeof key === 'number' && hw > 0.9) { const g = genteng(key), w = Math.min(0.28, 0.1 + hw * 0.05); R.bubungan([[A, R0[0]], [B, long ? R0[1] : R0[0]], [C, R0[1]], [D, long ? R0[0] : R0[1]], [R0[0], R0[1]]], g, w); const U = fr.u, V = fr.v; R.bibir(A, B, [-V[0], -V[1]], g); R.bibir(B, C, U, g); R.bibir(C, D, V, g); R.bibir(D, A, [-U[0], -U[1]], g); }
     };
     /** Gable roof with its ridge along u; `wall` colours the end triangles. */
     const gable = (key, wall, fr, u0, u1, hw, ye, yr, ov = 0.7) => {
       const k = (yr - ye) / hw, y = ye - ov * k, up = [0, 1, 0];
       for (const s of [-1, 1]) for (const [t, d] of [[0, up], [0.28, [0, -1, 0]]])
         quad(key, fr.P3(u0 - ov, s * (hw + ov), y - t), fr.P3(u1 + ov, s * (hw + ov), y - t), fr.P3(u1 + ov, 0, yr - t), fr.P3(u0 - ov, 0, yr - t), d);
+      if (typeof key === 'number' && hw > 0.9) R.bubungan([[fr.P3(u0 - ov, 0, yr), fr.P3(u1 + ov, 0, yr)]], genteng(key), 0.3);
       for (const [u, s] of [[u0, -1], [u1, 1]]) {
         tri(wall, fr.P3(u, -hw, ye), fr.P3(u, hw, ye), fr.P3(u, 0, yr - 0.3), [s * fr.u[0], 0, s * fr.u[1]]);
         for (const q of [-1, 1]) quad(key, fr.P3(u + s * ov, q * (hw + ov), y - 0.28), fr.P3(u + s * ov, q * (hw + ov), y), fr.P3(u + s * ov, 0, yr), fr.P3(u + s * ov, 0, yr - 0.28), [s * fr.u[0], 0, s * fr.u[1]]);
@@ -95,13 +101,15 @@ export function kampusKit(ctx, kit) {
     const frustum = (key, fr, cu, cv, U0, V0, y0, U1, V1, y1, under = true) => {
       const p = (su, sv, t) => fr.P3(cu + su * (t ? U1 : U0), cv + sv * (t ? V1 : V0), t ? y1 : y0), k = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
       k.forEach((a, i) => { const c = k[(i + 1) % 4], m = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]; quad(key, p(...a, 0), p(...c, 0), p(...c, 1), p(...a, 1), [fr.u[0] * m[0] + fr.v[0] * m[1], 0.4, fr.u[1] * m[0] + fr.v[1] * m[1]]); });
+      const tegak = (y1 - y0) / Math.max(0.01, Math.min(Math.abs(U0 - U1), Math.abs(V0 - V1))); if (typeof key === 'number' && Math.min(U0, V0) > 1.1 && tegak < 2.6 && y1 > y0) { const g = genteng(key); R.bubungan(k.map(a => [p(...a, 0), p(...a, 1)]), g, 0.26); if (U1 < 0.5 !== V1 < 0.5) R.bubungan([U1 > V1 ? [fr.P3(cu - U1, cv, y1), fr.P3(cu + U1, cv, y1)] : [fr.P3(cu, cv - V1, y1), fr.P3(cu, cv + V1, y1)]], g, 0.3); k.forEach((a, i) => { const c = k[(i + 1) % 4], m = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]; R.bibir(p(...a, 0), p(...c, 0), [fr.u[0] * m[0] + fr.v[0] * m[1], fr.u[1] * m[0] + fr.v[1] * m[1]], g); }); }
       if (under) quad(key, ...k.map(a => p(...a, 0)), [0, -1, 0]);
       quad(key, ...k.map(a => p(...a, 1)), [0, 1, 0]);
     };
     /** Opening with a round or pointed head, `h` to the springing. */
     const arch = (key, fr, u, v, y, w, h, tip = 0.5) => {
-      pane(key, fr, u, v, y, w, h); const N = 8, out = [-fr.v[0], 0, -fr.v[1]], r = w / 2;
-      const at = i => { const t = Math.PI * i / N, c = Math.cos(t), q = Math.sin(t); return fr.P3(u - c * r, v, y + h + (tip > 0.5 ? Math.pow(q, 0.8) * r * (1 - (tip - 0.5) * 0.6) + Math.max(0, 1 - Math.abs(c) * 1.6) * r * (tip - 0.5) * 1.2 : q * r)); };
+      const N = 8, out = [-fr.v[0], 0, -fr.v[1]], r = w / 2, uy = i => { const t = Math.PI * i / N, c = Math.cos(t), q = Math.sin(t); return [u - c * r, y + h + (tip > 0.5 ? Math.pow(q, 0.8) * r * (1 - (tip - 0.5) * 0.6) + Math.max(0, 1 - Math.abs(c) * 1.6) * r * (tip - 0.5) * 1.2 : q * r)]; }, at = i => { const [a, b] = uy(i); return fr.P3(a, v, b); };
+      if (R.KUSEN[key]) R.lengkung(fr, u, v, y, w, h, uy, N, kusen(key, fr, u, y)); else if (typeof key === 'number') belakang = { key, fr, u, y };
+      quad(key, fr.P3(u - r, v, y), fr.P3(u + r, v, y), fr.P3(u + r, v, y + h), fr.P3(u - r, v, y + h), out);
       for (let i = 0; i < N; i++) tri(key, fr.P3(u, v, y + h), at(i), at(i + 1), out);
     };
     const done = () => {
@@ -109,7 +117,7 @@ export function kampusKit(ctx, kit) {
       for (const [q, mat] of [[solid, ctx.stallLM], [slope, roofTint]]) if (q.p.length) { const g = make(q); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(q.c), 3, true)); keep(mat, g, fid); }
       for (const [k, q] of Object.entries(glass)) keep(GLASS[k], make(q), fid);
     };
-    return { tri, quad, pane, box, geom, prism, drum, lathe, hip, gable, frustum, arch, done };
+    return { tri, quad, pane, box, geom, prism, drum, lathe, hip, gable, frustum, arch, done, R };
   };
 
   const ringsOf = b => (b.r?.r?.length > 1 ? ctx.orient(b.r.r.map(ctx.pts2)) : [b.ring]);
@@ -169,7 +177,7 @@ export function kampusKit(ctx, kit) {
     B.prism(trim, rings.map((r, k) => LK.offR(r, k ? -ov : ov)), y - 0.32, y, { under: true });
     const W = p.poly ? null : wings(o, rings), pitch = p.pitch ?? 0.52; let top = y;
     if (W) for (const [u0, u1, v0, v1] of W) { const h = Math.min(p.rise ?? 9, (Math.min(u1 - u0, v1 - v0) / 2 + ov) * pitch); B.hip(tone, o, u0 - ov, u1 + ov, v0 - ov, v1 + ov, y, y + h); top = Math.max(top, y + h); }
-    else { const h = p.rise ?? Math.min(6, Math.min(o.L, o.W) * 0.24); B.geom(tone, LK.polyLimasan(LK.offR(ring, ov), y, h, 0.1, Math.min(o.L, o.W) * 0.4, 3)); top = y + h; }
+    else { const h = p.rise ?? Math.min(6, Math.min(o.L, o.W) * 0.24); B.geom(tone, LK.polyLimasan(LK.offR(ring, ov), y, h, 0.1, Math.min(o.L, o.W) * 0.4, 3)); R.tepi(LK.offR(ring, ov), y, tone); top = y + h; }
     return top;
   };
 
@@ -274,5 +282,5 @@ export function kampusKit(ctx, kit) {
     B.done(); FT[b.fid].top = peak + 1; return peak;
   };
 
-  return { batch, modern, roof, face, gallery, porch, sign, front, ringsOf, wings, wallBox, frame, edges, LK, FT, offR: LK.offR };
+  return { batch, R, modern, roof, face, gallery, porch, sign, front, ringsOf, wings, wallBox, frame, edges, LK, FT, offR: LK.offR };
 }
