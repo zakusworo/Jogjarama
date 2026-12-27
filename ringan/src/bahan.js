@@ -80,28 +80,34 @@ void main(){
   if (dinding && K >= 1. && K <= 3.) {
     float fu = max(fwidth(vU), 1e-4), fy = max(fwidth(y), 1e-4), n0 = max(1., floor(H / (K == 3. ? 3.7 : 3.3) + .45)), fh = H / n0, lv = floor(y / fh), Y = fract(y / fh), wy = fy / fh * .7;
     float bay = K == 3. ? 1.9 + mod(S, 5.) * .32 : K == 2. ? 3.6 : 2.5 + mod(S, 7.) * .22, c = floor(vU / bay), X = fract(vU / bay), wx = fu / bay * .7, near = 1. - smoothstep(.22, .75, max(wx, wy)), r = h2(vec2(c + S * 3.1, lv + S)), win, bingkai = 0.;
+    // Openings are recessed: what lies dl metres behind the wall is looked up where the line of sight meets it; lb is the opening (x0, x1, y0, y1)
+    vec3 tg = vec3(N.z, 0., -N.x); vec2 geser = near > .02 ? vec2(-dot(E, tg), -E.y) / max(dot(E, N), .14) / vec2(bay, fh) : vec2(0.); float dl = K == 3. ? .2 : .14, Xg = X + geser.x * dl, Yg = Y + geser.y * dl; vec4 lb = vec4(0.); vec3 kusen0 = vec3(.3);
     vec3 pantul = mix(uSky, uFog, .55); vec3 kaca = mix(vec3(.02, .025, .027), pantul * .13, .3 + .4 * r); float T = mod(S, 5.), teras = 0.;
     if (K == 3.) { // five kinds of front: ribbon windows, curtain wall, balconies, pilasters, sun shades
-      if (T < .5) { float m = kotak(fract(vU / bay * 2.), .05, .95, wx * 2.); win = kotak(Y, .3, .8, wy) * mix(.55, 1., m); a = mix(a, a * .8, kotak(Y, .8, .86, wy)); }
+      if (T < .5) { float m = kotak(fract((vU / bay + geser.x * dl) * 2.), .05, .95, wx * 2.); lb = vec4(-99., 99., .3, .8); win = kotak(Yg, .3, .8, wy) * mix(.55, 1., m); a = mix(a, a * .8, kotak(Y, .8, .86, wy)); }
       else if (T < 1.5) { win = kotak(X, .035, .965, wx) * kotak(Y, .04, .97, wy); float tk = mod(S, 4.); kaca = mix(kaca, pantul * (tk < 1. ? vec3(.16, .25, .34) : tk < 2. ? vec3(.17, .27, .24) : tk < 3. ? vec3(.2, .22, .23) : vec3(.25, .2, .14)), .7) * mix(1., .5, kotak(Y, .74, 1.02, wy)) * (.8 + .4 * r); a *= .55; }
-      else if (T < 2.5) { win = kotak(X, .2, .8, wx) * kotak(Y, .1, .72, wy); a = mix(a, a * .5, kotak(Y, .86, 1.02, wy)); a = mix(a, a * 1.12, kotak(Y, -.02, .07, wy)); teras = kotak(X, .06, .94, wx) * kotak(Y, .07, .32, wy); }
-      else if (T < 3.5) { win = kotak(X, .22, .97, wx) * kotak(Y, .16, .84, wy); a = mix(a, a * .62, kotak(X, .17, .23, wx)); a = mix(a, a * .78, kotak(X, .23, 1., wx) * (1. - win)); }
-      else { win = kotak(X, .1, .9, wx) * kotak(Y, .24, .8, wy); kaca *= mix(1., .35, kotak(Y, .66, .8, wy)); a = mix(a, a * 1.12, kotak(Y, .8, .86, wy)); a = mix(a, a * .78, kotak(Y, .18, .24, wy)); }
-      if (lv < .5) { win = kotak(X, .04, .96, wx) * kotak(Y, .02, .86, wy); teras = 0.; } }
+      else if (T < 2.5) { lb = vec4(.2, .8, .1, .72); win = kotak(Xg, .2, .8, wx) * kotak(Yg, .1, .72, wy) * mix(.55, 1., kotak(abs(Xg - .5), .012, 1., wx)); a = mix(a, a * .5, kotak(Y, .86, 1.02, wy)); a = mix(a, a * 1.12, kotak(Y, -.02, .07, wy)); teras = kotak(X, .06, .94, wx) * kotak(Y, .07, .32, wy); }
+      else if (T < 3.5) { lb = vec4(.23, .97, .16, .84); win = kotak(Xg, .22, .97, wx) * kotak(Yg, .16, .84, wy) * mix(.55, 1., kotak(abs(Xg - .6), .012, 1., wx)); a = mix(a, a * .62, kotak(X, .17, .23, wx)); a = mix(a, a * .78, kotak(X, .23, 1., wx) * (1. - win)); }
+      else { lb = vec4(.1, .9, .24, .8); win = kotak(Xg, .1, .9, wx) * kotak(Yg, .24, .8, wy) * mix(.55, 1., kotak(abs(Xg - .5), .012, 1., wx)); kaca *= mix(1., .35, kotak(Y, .66, .8, wy)); a = mix(a, a * 1.12, kotak(Y, .8, .86, wy)); a = mix(a, a * .78, kotak(Y, .18, .24, wy)); }
+      if (lv < .5) { lb = vec4(.04, .96, .02, .86); win = kotak(Xg, .04, .96, wx) * kotak(Yg, .02, .86, wy); teras = 0.; } }
     else if (K == 2. && lv < .5) { // shop front: shutters, open shops with goods, and the sign board over them
-      float m = kotak(X, .06, .94, wx) * kotak(Y, -.1, .74, wy), t = h1(c * 7. + S), papan = kotak(X, .03, .97, wx) * kotak(Y, .79, .985, wy);
-      vec3 toko = t < .42 ? vec3(.24, .265, .28) * (.8 + .2 * step(.5, fract(y * 5.)) * near) : t < .8 ? mix(vec3(.07, .05, .035), vec3(.34, .24, .14), h2(vec2(floor(vU * 1.6), floor(y * 2.2) + S)) * smoothstep(.72, .3, Y)) : vec3(.035, .05, .06);
+      float m = kotak(X, .06, .94, wx) * kotak(Y, -.1, .74, wy), t = h1(c * 7. + S), dt = t < .42 ? .12 : 1.5, Xt = X + geser.x * dt, Yt = Y + geser.y * dt, ruang = t < .42 ? 1. : mix(1., kotak(Xt, .06, .94, .02) * kotak(Yt, .0, .74, .02), near), uT = vU + geser.x * dt * bay, yT = y + geser.y * dt * fh, papan = kotak(X, .03, .97, wx) * kotak(Y, .79, .985, wy);
+      vec3 toko = t < .42 ? vec3(.24, .265, .28) * (.8 + .2 * step(.5, fract(y * 5.)) * near) : t < .8 ? mix(vec3(.07, .05, .035), mix(vec3(.34, .24, .14), vec3(h2(vec2(floor(uT * 3.2), floor(yT * 2.6))), h2(vec2(floor(uT * 3.2) + 7., floor(yT * 2.6))), h2(vec2(floor(uT * 3.2) + 13., floor(yT * 2.6)))) * .34, .22 * near), h2(vec2(floor(uT * 1.6), floor(yT * 2.2) + S)) * smoothstep(.72, .3, Yt)) : vec3(.035, .05, .06);
+      toko = mix(Yt < .03 ? vec3(.2, .18, .155) : Yt > .72 ? vec3(.06) : vec3(.15, .135, .115), toko, ruang) * mix(1., .55 + .45 * smoothstep(0., .5, 1. - abs(X - .5)), step(.42, t));
       float p = h1(c * 3. + S * 1.7); vec3 wr = p < .2 ? vec3(.5, .055, .04) : p < .36 ? vec3(.035, .14, .4) : p < .5 ? vec3(.62, .4, .035) : p < .64 ? vec3(.04, .27, .13) : p < .8 ? vec3(.52, .5, .46) : vec3(.13, .11, .1);
       wr = mix(wr, vec3(.72), .75 * kotak(X, .2, .8, wx) * kotak(Y, .85, .93, wy) * step(.35, h2(vec2(floor(vU * 3.2), S))) * near);
       a = mix(a, toko, m); a = mix(a, wr, papan); glow += uNight * (m * step(.55, t) * vec3(1., .72, .38) * .8 + papan * wr * 1.3) * step(.42, h1(c + S * 5.)); win = 0.; }
     else {
       float door = lv < .5 && K == 1. ? step(h1(c + S), .3) : 0., G = K == 2. ? mod(S, 4.) : 4.; vec3 kusen = mod(S, 3.) < 1. ? vec3(.17, .085, .04) : mod(S, 3.) < 2. ? vec3(.5, .49, .46) : vec3(.1, .11, .12);
-      if (G < .5) { win = kotak(X, .08, .92, wx) * kotak(Y, .3, .78, wy) * mix(.5, 1., kotak(fract(X * 4.), .07, .93, wx * 4.)); bingkai = kotak(X, .05, .95, wx) * kotak(Y, .27, .81, wy); }
+      if (G < .5) { lb = vec4(.08, .92, .3, .78); win = kotak(Xg, .08, .92, wx) * kotak(Yg, .3, .78, wy) * mix(.5, 1., kotak(fract(Xg * 4.), .07, .93, wx * 4.)); bingkai = kotak(X, .05, .95, wx) * kotak(Y, .27, .81, wy); }
       else if (G < 1.5) { float q = h1(S * 1.3); vec3 acp = q < .3 ? vec3(.33, .05, .04) : q < .55 ? vec3(.05, .13, .3) : q < .75 ? vec3(.42, .4, .37) : vec3(.4, .27, .05); a = mix(a, acp * (.9 + .12 * step(.03, fract(vU / 1.2))), kotak(Y, .1, .92, wy)); win = 0.; }
-      else if (G < 2.5) { win = kotak(X, .18, .82, wx) * kotak(Y, .06, .74, wy); a = mix(a, a * .55, kotak(Y, .86, 1.02, wy)); teras = kotak(X, .04, .96, wx) * kotak(Y, .06, .3, wy); }
-      else { win = kotak(X, .27, .73, wx) * mix(kotak(Y, .3, .74, wy), kotak(Y, -.05, .7, wy), door); bingkai = kotak(X, .235, .765, wx) * mix(kotak(Y, .265, .775, wy), kotak(Y, -.05, .74, wy), door); a = mix(a, a * 1.08, kotak(X, .19, .81, wx) * kotak(Y, .8, .85, wy)); a = mix(a, a * .6, kotak(X, .2, .82, wx) * kotak(Y, .765, .8, wy)); win *= mix(.6, 1., max(door, kotak(abs(X - .5), .012, 1., wx))); }
-      a = mix(a, kusen, bingkai * (1. - win) * near * .9); kaca = mix(kaca, door > .5 ? vec3(.1, .05, .025) : r > .7 ? vec3(.2, .185, .15) : kaca, .75); kaca *= mix(1., .45, kotak(Y, .64, .78, wy));
+      else if (G < 2.5) { lb = vec4(.18, .82, .06, .74); win = kotak(Xg, .18, .82, wx) * kotak(Yg, .06, .74, wy) * mix(.55, 1., kotak(abs(Xg - .5), .014, 1., wx)); a = mix(a, a * .55, kotak(Y, .86, 1.02, wy)); teras = kotak(X, .04, .96, wx) * kotak(Y, .06, .3, wy); }
+      else { lb = vec4(.27, .73, door > .5 ? -.05 : .3, door > .5 ? .7 : .74); win = kotak(Xg, .27, .73, wx) * mix(kotak(Yg, .3, .74, wy), kotak(Yg, -.05, .7, wy), door); bingkai = kotak(X, .235, .765, wx) * mix(kotak(Y, .265, .775, wy), kotak(Y, -.05, .74, wy), door); a = mix(a, a * 1.08, kotak(X, .19, .81, wx) * kotak(Y, .8, .85, wy)); a = mix(a, a * .6, kotak(X, .2, .82, wx) * kotak(Y, .765, .8, wy)); win *= mix(.6, 1., max(door, kotak(abs(Xg - .5), .012, 1., wx))); }
+      kusen0 = kusen; a = mix(a, kusen, bingkai * (1. - win) * near * .9); kaca = mix(kaca, door > .5 ? vec3(.1, .05, .025) : r > .7 ? vec3(.2, .185, .15) : kaca, .75); kaca *= mix(1., .45, kotak(Y, .64, .78, wy));
       if (lv > .5) a = mix(a, a * .72, kotak(Y, -.02, .04, wy)); if (K == 1. && mod(S, 3.) < 1.) a = mix(a, vec3(.115, .095, .08) * (.8 + .4 * h2(floor(vec2(vU * 3., y * 5.)))), 1. - smoothstep(.58, .62, y)); }
+    if (lb.y > lb.x) { // the sides of the recess, and the shadow that its edge throws on the pane
+      float depan = kotak(X, lb.x, lb.y, wx) * kotak(Y, lb.z, lb.w, wy), pas = kotak(Xg, lb.x, lb.y, wx) * kotak(Yg, lb.z, lb.w, wy), nS = dot(uSun, N); vec3 sisi = lin(vC) * (Yg > lb.w ? .42 : Yg < lb.z ? 1.05 : .72); a = mix(a, mix(bingkai > .5 ? kusen0 : sisi, sisi, .5), depan * near); a = mix(a, sisi, depan * (1. - pas) * near); win *= mix(1., depan, near);
+      if (nS > .02) { vec2 q = vec2(Xg, Yg) + vec2(dot(uSun, tg), uSun.y) / max(nS, .12) * dl / vec2(bay, fh); kaca *= mix(1., mix(.55, 1.15, kotak(q.x, lb.x, lb.y, wx) * kotak(q.y, lb.z, lb.w, wy)), near); } }
     win *= mix(.62, 1., near); a = mix(a, kaca, win); rk = mix(.5, r, near); kilap = win * (K == 3. ? T > .5 && T < 1.5 ? 1.5 : 1.1 : .7);
     if (teras > 0.) a = mix(a, mix(vec3(.05), vec3(.3, .29, .27), step(.5, h1(S * 3.7))), teras * mix(.4, .55 + .45 * step(.45, fract(vU * 5.)), near));
     glow += win * uNight * step(.76 - .1 * step(2.5, K), r) * mix(vec3(1., .67, .3), vec3(.8, .9, 1.), step(.85, h1(r * 77.))) * (.45 + .45 * r);
@@ -216,6 +222,8 @@ void main(){ float r = iRot * uB.x, s = sin(r), c = cos(r), k = iSc * uB.y; floa
 `;
 const F_BENDA = /* glsl */`${SAMA}
 in vec3 vV, vC, vS, vN, vP; in vec2 vT; in float vY, vK, vH; out vec4 o; uniform vec4 uB;
+// What polished paint and car glass mirror: sky above, a soft dark band of houses and trees at the horizon, the road below
+vec3 cermin(vec3 R){ vec3 c = mix(uFog, uSky * 1.35 + uSunC * .05, smoothstep(.05, .75, R.y)); float g = .1 + .12 * vn(vec2(atan(R.x, R.z) * 5., 3.)); return mix(mix(uGnd, uSky, .3) * mix(.32, .6, smoothstep(-.6, 0., R.y)), c, smoothstep(g - .07, g + .07, R.y)); }
 void main(){ vec3 n = normalize(cross(dFdx(vV), dFdy(vV))), N = normalize(n * mat3(viewMatrix)), a = lin(min(vC, vec3(1.))), glow = vec3(0.); bool daun = uB.w > .5, tajuk = daun && vH > .5 && vK > 13.5; float ao = 1.;
   if (vH > .5) N = normalize(vN); else if (daun) N = normalize(mix(N, vN, .62));
   if (vK > 35.5 && vK < 36.5) { // weathered breccia: flutes down the face, beds across it, moss on the shoulders
@@ -228,7 +236,9 @@ void main(){ vec3 n = normalize(cross(dFdx(vV), dFdy(vV))), N = normalize(n * ma
     ao = mix(.45, 1.05, clamp(N.y * .5 + .5, 0., 1.)); }
   if (daun) a = hijau(a);
   a = debu(a, daun ? N.y * .8 : N.y, vec2(vY)); float nl = max(0., dot(N, uSun)), sh = bayang(vS + vec3(0., 0., -uShB * 1.6)); if (daun) nl = nl * .86 + .07; vec3 c = a * (uSunC * nl * mix(daun ? .16 : 0., 1., sh) + mix(uGnd, uSky, N.y * .5 + .5) * ao * (daun ? mix(.55, 1.1, clamp(vY * .16, 0., 1.)) : mix(.7, 1., clamp(vY, 0., 1.))));
-  if (daun) ; else if (vK > 11.5 && vK < 12.5) { c = mix(c * .5, uSky * .5, .35); glow = uNight * vec3(1., .78, .5) * .35; } else if (vK > 12.5 && vK < 13.5) glow = a * (.15 + uNight * 3.); else if (vK > 20.5) { c = a * .25; glow = a * mix(2.2, 3.2, uNight); } else if (vK > 18.5) { vec3 E = normalize(-vV) * mat3(viewMatrix), R = reflect(-E, N); c += uSky * .16 * pow(1. - max(0., dot(E, N)), 3.) + uSunC * sh * pow(max(0., dot(R, uSun)), 40.) * .5; }
+  if (daun) ; else if (vK > 11.5 && vK < 12.5) { c = mix(c * .5, uSky * .5, .35); glow = uNight * vec3(1., .78, .5) * .35; } else if (vK > 12.5 && vK < 13.5) glow = a * (.15 + uNight * 3.); else if (vK > 36.5) { // 37: glass of a car, dark with a clear mirror; 38: bright metal
+    vec3 E = normalize(-vV) * mat3(viewMatrix), R = reflect(-E, N); float q = 1. - max(0., dot(E, N)), kilat = uSunC.g * sh; if (vK > 37.5) c = c * .35 + cermin(R) * a * 1.15 + uSunC * sh * pow(max(0., dot(R, uSun)), 50.) * .8; else c = c * .6 + cermin(R) * (.1 + .72 * q * q * q * q) + uSunC * sh * pow(max(0., dot(R, uSun)), 220.) * 3.; }
+  else if (vK > 20.5) { c = a * .25; glow = a * mix(2.2, 3.2, uNight); } else if (vK > 18.5) { vec3 E = normalize(-vV) * mat3(viewMatrix), R = reflect(-E, N); float q = 1. - max(0., dot(E, N)); c = c * (1. - .3 * q * q) + cermin(R) * (.035 + .5 * q * q * q * q) * step(.5, vH) + uSunC * sh * (pow(max(0., dot(R, uSun)), 160.) * 1.8 + pow(max(0., dot(R, uSun)), 18.) * .1); }
   o = vec4(akhir(c + glow, length(vV) * uDekat), 1.); }`;
 
 /**
@@ -260,6 +270,11 @@ void main(){
 
 const V_BAYANG = `precision highp float; precision highp int; in vec4 aPos, aLook; uniform mat4 modelMatrix, viewMatrix, modelViewMatrix, projectionMatrix;${V_RUSAK} void main(){ if (uRusak > .5) { vec4 w = modelMatrix * vec4(aPos.xyz, 1.); float q = rusakB(w.xz, aLook.x > 29.5 ? 0. : aLook.z).r; w.xyz = runtuh(w.xyz, q); if (q > .995) w.y = -80.; gl_Position = projectionMatrix * viewMatrix * w; } else gl_Position = projectionMatrix * modelViewMatrix * vec4(aPos.xyz, 1.); }`;
 const V_BAYANG_BENDA = `precision highp float; precision highp int; in vec4 aPos; in vec3 iPos; in float iRot, iSc; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 uQ; uniform vec4 uB;${V_RUSAK}${V_TUMBANG} void main(){ float r = iRot * uB.x, s = sin(r), c = cos(r), g = 0.; vec3 p = aPos.xyz * uB.z * iSc * uB.y, o = (modelMatrix * vec4(iPos * uQ, 1.)).xyz, q = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); if (uRusak > .5) q = tumbang(q, o, g); vec3 w = o + q; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
+/** Eaves, hoods, balconies and other boxes on the walls (ringan/bake/rincian.mjs): one record per box, corners made here. aPos: which corner. */
+const KOTAKAN = /* glsl */`in vec3 aPos; in vec4 iAsal, iUkur, iCorak, iLain;
+vec3 sudutKotak(){ float a = iAsal.w * 3.14159265 / 32767., c = cos(a), s = sin(a), t = iUkur.x * .01 * aPos.x, e = mix(iUkur.y, iUkur.z, aPos.z) * .01, naik = iLain.z + iLain.w * 256.; naik = (naik > 32767. ? naik - 65536. : naik) * .01; return vec3(iAsal.x * .02 + c * t - s * e, iAsal.y * .01 + iUkur.w * .01 * aPos.y - iLain.y * .01 * aPos.z + naik * aPos.x, iAsal.z * .02 + s * t + c * e); }`;
+const V_RINCI = V_KOTA.replace('in vec4 aPos; in vec4 aCol; in vec4 aLook;', KOTAKAN).replace('vec4 p = vec4(aPos.xyz, 1.)', 'vec4 aCol = vec4(iCorak.rgb / 255., 1.), aLook = vec4(iLain.x, 0., iCorak.a, 0.), p = vec4(sudutKotak(), 1.)').replace('vU = (aPos.w < 0. ? aPos.w + 65536. : aPos.w) * .05', 'vU = iUkur.x * .01 * aPos.x + 1.');
+const V_BAYANG_RINCI = V_BAYANG.replace('in vec4 aPos, aLook;', KOTAKAN).replace('void main(){', 'void main(){ vec3 q0 = sudutKotak();').replaceAll('aPos.xyz', 'q0').replaceAll('aLook.x > 29.5 ? 0. : aLook.z', 'iCorak.a');
 const F_BAYANG = 'precision mediump float; out vec4 o; void main(){ o = vec4(1.); }';
 
 const V_LANGIT = `precision highp float; in vec3 position; uniform mat4 uInv; out vec3 vD; void main(){ vec4 a = uInv * vec4(position.xy, 1., 1.); vD = a.xyz / a.w; gl_Position = vec4(position.xy, 1., 1.); }`;
@@ -281,6 +296,7 @@ export const MAT = {
   dasarRapat: buat(V_DASAR, F_DASAR, { depthWrite: false }),
   langit: buat(V_LANGIT, F_LANGIT, { depthWrite: false, depthFunc: THREE.LessEqualDepth }, { uInv: { value: new THREE.Matrix4() }, uZen: { value: new THREE.Color(0.2, 0.4, 0.75) }, uBulan: { value: new THREE.Vector3(0, -1, 0) }, uFase: { value: 3.14 } }),
   bayang: buat(V_BAYANG, F_BAYANG, { colorWrite: false }),
+  rinci: buat(V_RINCI, F_KOTA, { side: THREE.FrontSide }), bayangRinci: buat(V_BAYANG_RINCI, F_BAYANG, { colorWrite: false }),
 };
 export const uEye = { value: new THREE.Vector3() };
 /** Material pair of one kind of instanced shape. q: metres per unit of iPos; rot, scale: units of iRot and iSc; unit: metres per unit of aPos. */

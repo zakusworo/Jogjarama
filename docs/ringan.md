@@ -105,7 +105,8 @@ Loops are fetched when first heard and dropped after 30 s of silence, because on
 | `ringan/bake/panggang.mjs` | Bakes one map: ground, streets, railway, buildings, trees, road graph, routes |
 | `ringan/bake/tengara.mjs` | Runs the landmark builders in Node and collects their triangles |
 | `ringan/bake/bentuk-kota.mjs`, `jala.mjs` | Shapes of ordinary buildings and streets; mesh writer and file format |
-| `ringan/bake/pohon.mjs`, `perabot.mjs`, `kendaraan.mjs` | Trees; street furniture (signals, arrows, one-way signs, power lines, parked vehicles); the cars and trucks of JakSim in the format of this engine |
+| `ringan/bake/rincian.mjs` | Parts that stick out of walls and roofs, stored as boxes |
+| `ringan/bake/pohon.mjs`, `perabot.mjs`, `kendaraan.mjs` | Trees; street furniture (signals, arrows, one-way signs, power lines, parked vehicles); the truck and the distant parked motorcycle of JakSim and the distant parked cars, in the format of this engine |
 | `ringan/bake/bandara.mjs` | Ground of the airport from its mapped lines, and the ways of the aircraft |
 | `ringan/bake/normal.mjs` | Smooth normals for the round parts of landmarks |
 | `ringan/bake/rute.mjs`, `rute-bus.mjs` | Turn Overpass answers into `ringan/data/rute-osm.json`; the second one builds the bus trips |
@@ -116,7 +117,7 @@ Loops are fetched when first heard and dropped after 30 s of silence, because on
 | `ringan/src/armada.js`, `kendaraan.js` | Places and draws vehicles, trains and walkers |
 | `ringan/src/pejalan.js`, `lapangan.js` | People beside the streets; flights as a function of the clock. Both without drawing, so Node can test them |
 | `ringan/src/halus.js` | Builder for small smooth models |
-| `ringan/src/sosok.js`, `wahana.js`, `pesawat.js` | Models made with it: people, bicycles and motorcycles; bus, trains, becak and horse cart; aircraft and helicopter |
+| `ringan/src/sosok.js`, `mobil.js`, `wahana.js`, `pesawat.js` | Models made with it: people, bicycles and motorcycles; cars; bus, trains, becak and horse cart; aircraft and helicopter |
 | `ringan/src/kerumunan.js` | Draws people, bicycles and motorcycles in two levels of detail |
 | `ringan/src/pantau.js` | Transport monitor, follow card and junction cameras |
 | `ringan/src/antarmuka.js`, `gaya.css`, `unsur.js` | Pages, panel and view buttons; styles; small building blocks. Read `ringan/DESIGN.md` first |
@@ -137,13 +138,13 @@ Loops are fetched when first heard and dropped after 30 s of silence, because on
 | `ringan/bake/suara.mjs` | Renders the synthesised loops into `ringan/public/audio/jogja/` (needs ffmpeg; run it only after a change) |
 | `ringan/src/bahasa.js` | All words, in English and Indonesian |
 
-The files in `ringan/public/peta/` are generated and not in the repository (136 MB for all 13 maps).
+The files in `ringan/public/peta/` are generated and not in the repository (184 MB for all 13 maps, 30 MB of it wall parts of the city).
 
 ## What is real and what is not
 
 - **From OpenStreetMap:** streets, their direction, buildings, 116 routes (24 bus, 92 train; read on 25 December 2026), stops, service hours, most bus intervals, positions of traffic lights and stations.
 - **Inferred:** the path of a bus between two stops, as described below, and the order of pieces where a train route has gaps. Lines without an interval get one of 20 minutes, or 12 on the UGM campus. An unnamed stop takes the name of the nearest stop or street; stops outside the map have no name and are shown as "beyond this map".
-- **Invented:** train times, traffic light timing, the number of vehicles and people, delays, flights with their stands and liveries, and the running speed between stops. So are parked vehicles, power lines, awnings, shop signs, equipment on roofs, and the colours and window patterns of ordinary buildings. A bus is late only when simulated traffic, a red light or a closed crossing holds it.
+- **Invented:** train times, traffic light timing, the number of vehicles and people, delays, flights with their stands and liveries, and the running speed between stops. So are parked vehicles, power lines, awnings, shop signs, equipment on roofs, eaves, balconies, porches and other parts on walls, and the colours and window patterns of ordinary buildings. A bus is late only when simulated traffic, a red light or a closed crossing holds it.
 
 - **Simulated:** weather, wind, crowds, flights, street closures, disasters and all damage counts. Nothing of it is a forecast or a warning.
 
@@ -184,10 +185,11 @@ node ringan/bake/searah.mjs                            # reads the raw map tiles
 
 ## Buildings, trees and vehicles
 
-- **Fronts:** offices use one of five patterns (curtain wall, ribbon windows, pilasters and others) and shops one of four, chosen by the building's number. Awnings, blade signs, air conditioners, stair houses and tanks are real triangles and are drawn up to 1 km away.
+- **Fronts:** offices use one of five patterns (curtain wall, ribbon windows, pilasters and others) and shops one of four, chosen by the building's number. Awnings, blade signs, air conditioners, stair houses and tanks are real triangles and are drawn up to 1 km away. Windows are recessed: the shader shifts the pane against the wall by the direction of view and shades the sides of the opening. Open shops have depth in the same way.
+- **Parts on walls and roofs:** eaves, ridge caps, window hoods, sills, balconies, pilasters, sun shades and porches (`ringan/bake/rincian.mjs`). Each part is a box stored as one record of 24 bytes, and the shader makes its corners. They lie in files of their own (`r_*.bin.gz`), are fetched for the tiles around the camera only, and are drawn up to 430 m, small ones up to 95 m. Their places follow the window pattern of the shader, so a change to that pattern in `bahan.js` must be made in `rincian.mjs` too. Some low houses get a roof with two pitches after the joglo. All of this is invented, not surveyed.
 - **Trees:** the common kinds have crowns of uneven clumps. Cards on the clumps carry leaves that the shader cuts out. From 110 m on they leave one by one, and far away a tree is a simple ball with smooth shading, on a stem if its crown starts high.
 - **Round parts:** columns, domes, bells and statues of the landmarks get smooth normals while baking. How far an edge may turn before it stays sharp depends on the width of the face, so walls and roofs keep their edges.
-- **Vehicles:** close to the camera detailed models are drawn, beyond that simple ones. Cars and trucks come from JakSim (`kendaraan.bin.gz`, made by `npm run bake`). Motorcycles, bicycles, becak, horse carts, buses and trains were built for this engine. A vehicle keeps its model and paint.
+- **Vehicles:** close to the camera detailed models are drawn, beyond that simple ones. Six kinds of car are built by `ringan/src/mobil.js` when the page opens, in two levels of detail; the change is at about 62 m. They are generic types, not models of a make. The truck comes from JakSim (`kendaraan.bin.gz`, made by `npm run bake`). Motorcycles, bicycles, becak, horse carts, buses and trains were built for this engine. A vehicle keeps its model and paint.
 - **Signals:** poles stand at the stop line on the left, and the lit lamp is the one the traffic obeys.
 - **Light:** the sun has its true place for the date and hour. In December it stands south of the city at noon, so a view from the south-east in the morning shows few shadows; turn the map or change the hour to see the relief.
 
@@ -197,7 +199,7 @@ node ringan/bake/searah.mjs                            # reads the raw map tiles
 - Jets fly at the Glagah map only. Adisutjipto lies outside the city map, so there a turboprop passes over but does not land.
 - The pine forest of Mangunan is the heaviest view for the graphics card, because every trunk and crown is drawn.
 - The damage shader works per building, so walls do not break into pieces.
-- Large clouds of dust cost time. On the laptop used here (AMD Vega 8, window 1280 x 800, map 1166 x 616) the picture drops to 45 fps after a large meteor and 35 fps in a nuclear explosion; the lens costs about 4 fps of that. Other views measured, by day and night, hold 55 to 60 fps.
+- Large clouds of dust cost time. On the laptop used here (AMD Vega 8, window 1280 x 800, map 1166 x 616) the picture drops to 45 fps after a large meteor and 35 fps in a nuclear explosion; the lens costs about 4 fps of that. Other views measured, by day and night, hold 55 to 60 fps. Measured on 27 December 2026 without the lens, in frames taken in turn: wall parts cost up to 0.5 ms and recessed windows up to 0.7 ms of a frame that takes 10 to 14 ms close to the ground.
 - Merapi and Merbabu are fitted curves at the true place and height, not survey data. On the Merapi map the real terrain is used.
 - Trans Jogja lines leave the maps; a bus is drawn only while it is on the loaded map.
 - `npm run bake` needs about 1.5 GB of memory for the city.

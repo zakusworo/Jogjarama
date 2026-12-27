@@ -10,6 +10,7 @@ import { Lapangan, SELANG } from '../ringan/src/lapangan.js';
 import { bagianLari, Pejalan, ramaiOrang, trotoar } from '../ringan/src/pejalan.js';
 import { bentukBurung } from '../ringan/src/burung.js';
 import { baling, helikopter, jet } from '../ringan/src/pesawat.js';
+import { mobil, TIPE } from '../ringan/src/mobil.js';
 import { MOTOR, orang, pesepeda, RUPA } from '../ringan/src/sosok.js';
 import { WAHANA } from '../ringan/src/wahana.js';
 import { buka } from '../ringan/src/muat.js';
@@ -20,6 +21,7 @@ import { NAMA_LAGA } from '../ringan/bake/musik.mjs';
 import { KEDATANGAN, pilihTiba, TIBA } from '../ringan/src/kedatangan.js';
 import { KUNCI, MENDARAT, PANJANG, POSE } from '../ringan/src/gabung.js';
 import { JENIS, pack } from '../ringan/bake/jala.mjs';
+import { Kotakan, rinciDinding } from '../ringan/bake/rincian.mjs';
 import { ruteBus } from '../ringan/bake/rute-bus.mjs';
 import { aturan } from '../ringan/bake/searah.mjs';
 import { haluskanPasir } from '../ringan/bake/tengara.mjs';
@@ -146,6 +148,24 @@ for (const m of Object.keys(YOGYA_MAPS)) test(`baked map ${m}`, { skip: !fs.exis
   const P = JSON.parse(baca(m, 'peta.json.gz')), [X0, Z0, X1, Z1] = P.slab, N = P.simpul.length / 3, dalam = (x, z, e = 400) => x > X0 - e && x < X1 + e && z > Z0 - e && z < Z1 + e; assert.equal(P.map, m); assert.equal(P.tempat.length, YOGYA_MAPS[m].places.length); for (const a of P.tempat) assert.ok(dalam(a[1], a[2], 0), a[0]);
   for (let i = 0; i < N; i++) assert.ok(dalam(P.simpul[i * 3] / 2, P.simpul[i * 3 + 1] / 2), `joint ${i}`); for (const r of P.ruas) assert.ok(r[0] < N && r[1] < N && r[2] >= 0 && r[2] < 8 && r[3] > 0, JSON.stringify(r).slice(0, 80)); for (const r of P.rute) { assert.match(r.warna || '#000000', /^#[0-9a-f]{6}$/i); let s = -1; for (const h of r.h) { assert.ok(h[1] >= s, r.nama); s = h[1]; } }
   if (P.land) assert.equal(P.land.d.length, P.land.w * P.land.h); assert.ok(P.petak.length); let tri = 0; for (const [i, j, top] of P.petak) { const u = baca(m, `t_${i}_${j}.bin.gz`), f = buka(Uint8Array.from(u).buffer); assert.ok(Number.isFinite(top)); for (const cs of Object.values(f.l)) for (const c of cs) { const [ab, at, len] = f.buf(c.b), [, ia, il] = f.buf(c.b + 1); assert.equal(len, c.n * 16); const ix = new Uint16Array(ab, ia, il / 2); assert.equal(ix.length, c.i); let mx = 0; for (const v of ix) if (v > mx) mx = v; assert.ok(mx < c.n); assert.equal(at % 4, 0); tri += c.i / 3; } } assert.ok(tri > 1000, `${tri} triangles`);
+});
+
+test('cars are finite, face outward and get lighter with distance', () => {
+  for (const k of Object.keys(TIPE)) { let lalu = 1e9; for (const [r, batas] of [[2, 6200], [1, 2100], [0, 1000]]) {
+    const h = mobil(k, r), { I } = h.larik(), P = new Float64Array(h.P.flatMap(p => [p[0], p[1], p[2]])), n = I.length / 3; assert.ok(P.every(Number.isFinite), `${k} ${r}`); assert.ok(n <= batas && n < lalu, `${k} ${r}: ${n} triangles`); lalu = n;
+    let salah = 0; const depan = Math.max(...h.P.map(p => p[0])), belakang = Math.min(...h.P.map(p => p[0]));
+    for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [0, 1, 2].map(q => h.P[I[i + q]]), u = b.map((v, q) => v - a[q]), w = c.map((v, q) => v - a[q]), f = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], n = [0, 1, 2].map(q => h.N[I[i]][q] + h.N[I[i + 1]][q] + h.N[I[i + 2]][q]), l = Math.hypot(...f), X = [a[0], b[0], c[0]]; if (f[0] * n[0] + f[1] * n[1] + f[2] * n[2] < -1e-12 || l > 1e-6 && (Math.min(...X) > depan - 0.03 && f[0] / l < -0.5 || Math.max(...X) < belakang + 0.03 && f[0] / l > 0.5)) salah++; }
+    assert.equal(salah, 0, `${k} ${r}: triangles that face the wrong way`); const X = [], Y = [], Z = []; for (let i = 0; i < P.length; i += 3) { X.push(P[i]); Y.push(P[i + 1]); Z.push(P[i + 2]); }
+    const u = V => Math.max(...V) - Math.min(...V); assert.ok(u(X) > 3.4 && u(X) < 5.6 && u(Y) > 1.3 && u(Y) < 2.1 && u(Z) > 1.6 && u(Z) < 2.4 && Math.abs(Math.min(...Y)) < 0.05, `${k} ${r}: ${[u(X), u(Y), u(Z)].map(v => v.toFixed(2))}`); } }
+});
+
+test('parts on walls: same input, same boxes; none where a neighbour stands', () => {
+  const r = [[20, 20], [32, 20], [32, 29], [20, 29]], buat = terbuka => { const G = new Kotakan(0, 0); rinciDinding(G, r, { h: 7, kind: JENIS.rumah, seed: 1234, wall: [200, 190, 170], datar: true, atap: null, terbuka, jalan: () => false, gang: () => false }); return G.selesai(); };
+  const a = buat(() => true), b = buat(() => true); assert.ok(a.n > 4); assert.deepEqual(a.data, b.data); assert.equal(buat(() => false).n, 0); const [, n1, n2, n3] = a.daftar[0]; assert.ok(n1 <= n2 && n2 <= n3 && n3 === a.n);
+});
+
+for (const m of Object.keys(YOGYA_MAPS)) test(`parts on the walls of ${m} fit their tiles`, { skip: !fs.existsSync(new URL(`${m}/peta.json.gz`, PETA)) && 'not baked; run npm run bake' }, () => {
+  for (const [i, j, , , nr] of JSON.parse(baca(m, 'peta.json.gz')).petak) { assert.ok(Number.isInteger(nr), `${i},${j}`); if (!nr) continue; const f = buka(Uint8Array.from(baca(m, `r_${i}_${j}.bin.gz`)).buffer), [, , len] = f.buf(0); assert.equal(len, nr * 24); let at = 0; for (const [awal, n1, n2, n3, top, x0, z0, x1, z1] of f.sel) { assert.equal(awal, at); assert.ok(n1 <= n2 && n2 <= n3 && x0 < x1 && z0 < z1 && Number.isFinite(top)); at += n3; } assert.equal(at, nr); }
 });
 
 test('no placed shape reaches the largest size its byte can hold', () => { // the rock domes of Nglanggeran once shrank to 6 m

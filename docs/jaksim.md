@@ -13,7 +13,7 @@ Used by the page, for earthquakes, the feet of the attackers and small helpers:
 - `src/disaster/quake-source.js`
 - `src/disaster/random.js`
 
-Used when the vehicle models are baked:
+Used when the vehicle models are baked. Since 27 December 2026 only the truck and the distant parked motorcycle are taken from them; the cars are built by `ringan/src/mobil.js`:
 
 - `src/sim/car-bodies.js`
 - `src/sim/traffic-models.js`
