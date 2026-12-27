@@ -23,6 +23,8 @@ const GEREJA = [
   [4644.5, 1044.2, 29, [[4651.5, 1027.7], [4665.5, 1028.2], [4621.5, 1027.7], [4645.5, 1028.2]]], [5528.7, -205.6, 26, [[5515.2, -222.6], [5508.7, -222.6], [5521.2, -222.1]]], [5181, 1819.3, 16, [[5189.5, 1829.8], [5182.5, 1829.3], [5175.5, 1828.8]]], [4963.5, 896.3, 23, [[4971, 919.3], [4951, 917.8], [4957, 918.3]]],
   [6097.3, 1318.5, 16, [[6079.3, 1321], [6093.8, 1311.5]]], [6621.8, 2975.6, 17, [[6608.8, 2962.1], [6636.8, 2965.1], [6607.8, 2968.1]]], [3666.3, 2597.3, 19, [[3655.3, 2613.8], [3661.3, 2614.8], [3675.8, 2620.3]]], [4291.3, 1922.9, 19, [[4277.3, 1917.4], [4277.3, 1923.9], [4277.3, 1930.4]]],
 ];
+/** Doors of five large mosques: x, z, direction of the first view. */
+const MASJID = [[4962, 2333.5, 1.5], [5150, 4564, 0.2], [5672.8, 352, 0.8], [6872, -1062, 0.8], [6358, 2003, 0.6]];
 /** Shapes with the largest number in one picture; `true` marks people, whose joints move. */
 const BENTUK = {
   pohon: [H.pohonNatal, 60], botol: [H.pohonBotol, 14], rusaA: [() => H.rusa(1), 8], rusaB: [() => H.rusa(-1), 8], merahA: [() => H.rusa(1, true), 1], merahB: [() => H.rusa(-1, true), 1], seluncur: [H.seluncur, 1], kado: [H.kado, 12], kadoDiam: [() => H.kado(false), 24], telur: [H.telur, 90], kelinci: [H.kelinci, 12],
@@ -30,9 +32,12 @@ const BENTUK = {
   kakung: [() => H.gunungan('kakung'), 5], putri: [() => H.gunungan('putri'), 4], gajahA: [() => H.gajah(1), 2], gajahB: [() => H.gajah(-1), 2], wirabraja: [H.wirabraja, 48, true], lurik: [H.lurik, 48, true], genderang: [H.genderang, 16, true], pemikul: [H.pemikul, 64, true], abdi: [H.abdi, 96, true], panji: [H.panji, 12, true],
   obor: [H.obor, 60], masjid: [H.masjidLampion, 3], bulan: [H.bulan, 10], bedug: [H.gerobakBedug, 2], lampion: [H.lampionTerbang, 460], lentera: [H.lentera, 60], lilin: [H.lilin, 60], pocong: [H.pocong, 6], kunti: [H.kunti, 4],
   bendera: [H.bendera, 190], umbul: [H.umbul, 190], pinang: [H.pinang, 3], panjat0: [() => H.pemanjat(0), 8], panjat1: [() => H.pemanjat(1), 8], panjat2: [() => H.pemanjat(2), 8], kayon: [H.kayon, 2], ganesha: [H.ganesha, 1], semar: [H.semar, 1], penari: [H.penari, 48, true], naga2: [H.layangNaga, 90], sayap: [H.layangSayap, 16], gurita: [H.layangGurita, 4], odong: [H.odong, 24],
+  lapakA: [() => H.lapak(0), 130], lapakB: [() => H.lapak(1), 130], gapura: [H.gapuraRamadan, 2], tali: [H.taliLampu, 50], santri: [H.santri, 90, true], duduk: [() => H.duduk(), 60], dudukB: [() => H.duduk('hijab'), 40],
+  gong: [H.gong, 2], bonang: [H.bonang, 2], saron: [H.saron, 12], niyagaA: [() => H.niyaga(0), 20], niyagaB: [() => H.niyaga(1), 20], bakul: [H.bakul, 14], lampu: [H.lampu, 6], pemanahA: [() => H.pemanah(1), 14], pemanahB: [() => H.pemanah(0), 14], panah: [H.panah, 60], bandul: [H.bandul, 1],
 };
 /** Without a light of their own at night. */
-const GELAP = new Set(['umbul', 'bendera', 'telur', 'kelinci', 'pinang', 'panjat0', 'panjat1', 'panjat2', 'kadoDiam', 'lentera']), SENYAP = new Set(['suro', 'hantu', 'peziarah']);
+const GELAP = new Set(['umbul', 'bendera', 'telur', 'kelinci', 'pinang', 'panjat0', 'panjat1', 'panjat2', 'kadoDiam', 'lentera', 'pemanahA', 'pemanahB', 'panah', 'bandul']), SENYAP = new Set(['suro', 'hantu', 'peziarah']);
+const REDUP = new Set(['duduk', 'dudukB', 'lapakA', 'lapakB', 'bakul', 'niyagaA', 'niyagaB']), LURIK = [0x6d4a34, 0x3d4a66, 0x5a5550, 0x4a5a3c, 0x7a5a2c];
 const NEON = [0x22e06a, 0xff3aa0, 0x28b4ff, 0xffb020, 0xa05aff, 0xff4030, 0x30ffe0], WARNA = [0xd8342c, 0xf0b428, 0x2f7fc8, 0x3aa05a, 0xe070a0, 0x8a50c0];
 
 /** Shortest way along the streets through the points, on foot, so one-way signs do not count. */
@@ -55,10 +60,10 @@ export class Perayaan {
   }
   // tools of the scenes
   pakai(...N) {
-    const M = this.app.M; this.bahan ||= bahanOrang(); for (const n of N) if (!this.k[n]) { const [f, max, orang] = BENTUK[n]; const q = this.k[n] = orang ? new Rombongan(M, f().geo(), max) : new Kawanan(M, f().geo(), 0.001, max); if (orang) q.mesh.material = this.bahan; else q.mesh.material.uniforms.uB.value.w = GELAP.has(n) ? 0 : 0.17; }
+    const M = this.app.M; this.bahan ||= bahanOrang(); for (const n of N) if (!this.k[n]) { const [f, max, orang] = BENTUK[n]; const q = this.k[n] = orang ? new Rombongan(M, f().geo(), max) : new Kawanan(M, f().geo(), 0.001, max); if (orang) q.mesh.material = this.bahan; else q.mesh.material.uniforms.uB.value.w = GELAP.has(n) ? 0 : REDUP.has(n) ? 0.06 : 0.17; }
     if (!this.tapak) { this.tapak = new Kawanan(M, geoTapak(-0.5, 0.5, 1), 0.01, 260); this.tapak.mesh.material = bahanTapak(false); this.tapak.mesh.renderOrder = 40; this.massa = new Kerumunan(M); for (const q of this.massa.semua) q.mesh.material = this.bahan; }
   }
-  zarah() { return this.Q ||= new Zarah(this.app.M.scene, 5200); }
+  zarah() { return this.Q ||= new Zarah(this.app.M.scene, 9000); }
   dalam(x, y, z, jauh) { const p = this.app.K.c.position, d = Math.hypot(x - p.x, y - p.y, z - p.z) / (this.app.K.k || 1); return d < jauh && (d < 45 || this.tampak(x, z, y)); }
   taruh(n, x, y, z, ry, s = 1, warna = 0xffffff, jauh = 1500) { const q = this.k[n]; if (q.n >= q.max || !this.dalam(x, y, z, jauh)) return; q.tulis(q.n, x, y, z, ry, s); q.warna(q.n++, warna); }
   /** Somebody in costume; `s` is the way walked, which moves the legs. */
@@ -86,10 +91,28 @@ export class Perayaan {
 /** Moment of a procession: how far its head has come since the hour `mulai`, starting again when the tail has left. */
 const maju = (E, mulai, v, L, ekor) => { const d = ((E.app.detik / 3600 - mulai + 24) % 24) * 3600; return (d * v) % (L + ekor); };
 const kembang = (E, x, y, z, warna, r, jenis = 0) => {
-  const Q = E.zarah(), v = r * 1.6, n = jenis === 1 ? 54 : jenis === 2 ? 70 : 100, a0 = R() * TAU, m = antara(0.2, 0.8); for (let i = 0; i < n; i++) { let a = R() * TAU, u = R() * 2 - 1, k = antara(0.86, 1); if (jenis === 1) { a = i / n * TAU + a0; u = Math.sin(a) * m; } const h = Math.sqrt(1 - u * u), w = jenis === 3 && i % 2 ? warna + 2 : warna; Q.tambah(Z.kembang, x, y, z, Math.cos(a) * h * v * k, u * v * k + (jenis === 2 ? v * 0.25 : 0), Math.sin(a) * h * v * k, jenis === 2 ? antara(3, 3.9) : antara(1.7, 2.5), 1.5, 0.5, bibitKembang(w)); }
+  const Q = E.zarah(), v = r * 1.6, n = jenis === 1 ? 80 : jenis === 2 ? 130 : 190, a0 = R() * TAU, m = antara(0.2, 0.8); Q.tambah(Z.kembang, x, y, z, 0, 0, 0, 0.22, r * 0.25, r * 0.12, bibitKembang(warna)); for (let i = 0; i < n; i++) { let a = R() * TAU, u = R() * 2 - 1, k = antara(0.86, 1); if (jenis === 1) { a = i / n * TAU + a0; u = Math.sin(a) * m; } const h = Math.sqrt(1 - u * u), w = jenis === 3 && i % 2 ? warna + 2 : warna; Q.tambah(Z.kembang, x, y, z, Math.cos(a) * h * v * k, u * v * k + (jenis === 2 ? v * 0.25 : 0), Math.sin(a) * h * v * k, jenis === 2 ? antara(3, 3.9) : antara(1.7, 2.5), 0.95, 0.35, bibitKembang(w)); }
 };
 const roket = (E, x, z, tinggi, warna, r, jenis) => { const Q = E.zarah(), y = E.tinggi(x, z), dx = antara(-7, 7), dz = antara(-7, 7); for (let i = 0; i < 12; i++) Q.tambah(Z.kembang, x, y + 2, z, dx, tinggi * 1.83, dz, 1.15, 0.9, 0.3, bibitKembang(1), i * 0.018); (E.nanti ||= []).push([E.t + 1.2, () => { kembang(E, x + dx * 0.53, y + tinggi, z + dz * 0.53, warna, r, jenis); E.app.suara.ledak(x, z, 0.55, 1.1, 260); }]); };
 const jadwalkan = E => { if (E.nanti) E.nanti = E.nanti.filter(([t, f]) => { if (E.t < t) return true; f(); return false; }); };
+
+/** Ways along the streets that end at a door, from up to `R` metres away: nearest street, then a search outwards on foot. */
+export function jalanKe(L, x, z, R = 170, n = 8) {
+  let b = null, d = 1e9; for (const e of L.E) { if (e.H || e.L < 2) continue; const c = L.nx(e.a) - x, g = L.nz(e.a) - z; if (Math.min(c * c + g * g, (L.nx(e.b) - x) ** 2 + (L.nz(e.b) - z) ** 2) > (e.L + 90) ** 2) continue; for (let s = 0; s <= e.L; s += 2) { L.titik(e, 0, s, 0, o); const q = Math.hypot(o.x - x, o.z - z); if (q < d) { d = q; b = [e, s, o.x, o.z]; } } }
+  if (!b || d > 80) return []; const [e0, s0] = b, D = new Map([[e0.a, s0], [e0.b, e0.L - s0]]), dari = new Map(), T = [e0.a, e0.b], cabang = new Set(); rute(L, [[x, z]]);
+  while (T.length) { T.sort((p, q) => D.get(q) - D.get(p)); const m = T.pop(); if (D.get(m) > R) continue; for (const [e, arah, k] of L.tetangga[m]) { const w = D.get(m) + e.L; if (e === e0 || w >= (D.get(k) ?? 1e9)) continue; D.set(k, w); dari.set(k, [e, arah, m]); cabang.add(m); T.push(k); } }
+  return [...D.keys()].filter(k => !cabang.has(k) && D.get(k) > 25).slice(0, n).map(k => { const P = [], titik = (e, balik) => { const Q = []; for (let i = 0; i < e.P.length; i += 2) Q.push([e.P[i], e.P[i + 1]]); return balik ? Q.reverse() : Q; }; let m = k; while (dari.has(m)) { const [e, arah, p] = dari.get(m); P.push(...titik(e, !arah)); m = p; } const Q = titik(e0, m === e0.b), akhir = Q.filter(([u, v]) => (m === e0.a ? 1 : -1) * (b[1] - Math.hypot(u - e0.P[0], v - e0.P[1])) > 1); P.push(...akhir, [b[2], b[3]], [x, z]); return P.filter((p, i) => !i || Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) > 0.3); }).filter(P => P.length > 1).map(P => new Lintasan(P.flat()));
+}
+/** People who walk to a house of worship near the view and home again. T: doors; S: hours [first arrival, last, first departure, last]. */
+function jemaah(E, T, S, tokoh) {
+  const J = new Map(); let G = T[0];
+  return { pusat: () => G, maju() {
+    const q = E.app.K.now, dekat = T.filter(a => Math.hypot(a[0] - q.x, a[1] - q.z) < 420).sort((a, b) => Math.hypot(a[0] - q.x, a[1] - q.z) - Math.hypot(b[0] - q.x, b[1] - q.z)).slice(0, 3); if (dekat[0]) G = dekat[0]; const jam = E.app.detik / 3600;
+    dekat.forEach((a, g) => { let W = J.get(a); if (!W) { W = jalanKe(E.app.lalin, a[0], a[1]); J.set(a, W); } if (!W.length) return; const n = g ? 40 : 110; for (let i = 0; i < n; i++) { const P = W[i % W.length], v = 1 + acak(i + 3) * 0.35, lama = P.L / v / 3600, sisi = (i % 2 ? 1 : -1) * (0.7 + acak(i + 9) * 1.1); for (const [a0, a1, b0, b1] of S) for (const [awal, akhir, balik] of [[a0, a1, 0], [b0, b1, 1]]) {
+      const w = jam - awal - acak(i * 1.3 + g) * lama, k = Math.floor(w / lama), mulai = k * lama + acak(i * 1.3 + g) * lama, f = mulai / (akhir - awal); if (w < 0 || f > 1 || acak(i * 3.1 + k) > (balik ? 1 - f * 0.7 : 0.25 + f * 0.75)) continue; const u = (w / lama - k) * P.L, s = balik ? P.L - u : u; if (s < 0.5 || s > P.L - 0.5) continue;
+      P.at(s, o, sisi * Math.min(1, (P.L - s) / 8), 0.6); tokoh(i + g * 120, o.x, E.tinggi(o.x, o.z), o.z, o.ry + balik * Math.PI, u, v); } } });
+  } };
+}
 
 const ADEGAN = {
   pohon(E) { E.pakai('pohon', 'botol'); const A = GEREJA.flatMap(([, , , P, b], g) => P.map(([x, z], i) => [b || 'pohon', x, z, (b ? 0.95 : 1.2) + acak(g * 9 + i) * 0.3, acak(g + i * 5) * TAU])); return { lihat: () => [7894, 1000, 46, -0.7, 0.36], maju() { for (const [n, x, z, s, ry] of A) E.taruh(n, x, 0, z, ry, s); } }; },
@@ -116,7 +139,7 @@ const ADEGAN = {
   tahunBaru(E) {
     E.pakai(); E.zarah(); const T = [[5470, 34], [5262, 2030], [5150, 2380], [6260, 560]]; let n = 0, nanti = 1;
     return { lihat: () => [5451, 3, 330, 2.6, 0.12, 62], maju(dt) {
-      jadwalkan(E); const j = E.app.detik / 3600, puncak = j > 23.996 || j < 0.22; for (const [x, z, g] of [[5451, 3, 26], [5230, 2003, 24]]) E.lingkar(x, z, g, 46, x | 0); if ((nanti -= dt) > 0) return; nanti = puncak ? antara(0.1, 0.42) : antara(1.8, 5); const q = E.app.K.now, U = [...T].sort((a, b) => Math.hypot(a[0] - q.x, a[1] - q.z) - Math.hypot(b[0] - q.x, b[1] - q.z)), [x, z] = U[puncak ? (R() < 0.6 ? 0 : 1 + n % 3) : n % 2]; n++; roket(E, x + antara(-22, 22), z + antara(-22, 22), antara(70, puncak ? 140 : 110), Math.floor(R() * 7), antara(30, puncak ? 62 : 44), Math.floor(R() * 4));
+      jadwalkan(E); const j = E.app.detik / 3600, puncak = j > 23.996 || j < 0.22; for (const [x, z, g] of [[5451, 3, 26], [5230, 2003, 24]]) E.lingkar(x, z, g, 46, x | 0); if ((nanti -= dt) > 0) return; nanti = puncak ? antara(0.1, 0.42) : antara(1.8, 5); const q = E.app.K.now, U = [...T].sort((a, b) => Math.hypot(a[0] - q.x, a[1] - q.z) - Math.hypot(b[0] - q.x, b[1] - q.z)), [x, z] = U[puncak ? (R() < 0.6 ? 0 : 1 + n % 3) : n % 2]; n++; roket(E, x + antara(-22, 22), z + antara(-22, 22), antara(85, puncak ? 165 : 125), Math.floor(R() * 7), antara(38, puncak ? 85 : 58), Math.floor(R() * 4));
     }, suara: () => [['gumam', 0.35 * Math.max(E.dengar(5451, 3, 160), E.dengar(5230, 2003, 160))]] };
   },
 
@@ -186,6 +209,48 @@ const ADEGAN = {
     return { lihat: () => [5405, 380, 62, -0.12, 0.24], maju() { const n = E.app.K.now, k = `${Math.round(n.x / 60)},${Math.round(n.z / 60)}`; if (k !== kunci) { kunci = k; A = []; const S = new Set(L.kunci(n.x - 260, n.z - 260, n.x + 260, n.z + 260).flatMap(q => L.petak.get(q) || [])); for (const e of S) if (!e.H && e.L > 26 && e.w > 4) for (let s = 12; s < e.L - 11; s += 21) for (const h of [-1, 1]) { if (A.length > 360 || !bebas(e, s, h)) continue; L.titik(e, 0, s, h * (e.w / 2 + 0.7), o); A.push([(Math.round(s / 21) + e.id) % 3 ? 'bendera' : 'umbul', o.x, o.z, Math.atan2(-o.uz, o.ux) + (h > 0 ? Math.PI : 0), WARNA[(e.id + Math.round(s)) % 6]]); } } const t = E.t; for (const [m, x, z, ry, w] of A) E.taruh(m, x, 0, z, ry + Math.sin(t * 0.9 + x) * 0.16, 1, w, 420); } };
   },
 
+  /** Stalls on both sides of the street of the mosque of Jogokariyan, with buyers between them. */
+  ramadan(E) {
+    E.pakai('lapakA', 'lapakB', 'gapura', 'tali', 'santri'); const L = E.app.lalin, J = rute(L, [[4925, 4540], [5522, 4587]]); if (!J) return { maju() {} }; const A = [], U = [], kaki = E.app.armada.kaki, W = [0x2f9a6a, 0xd8453a, 0xe8b030, 0x2f78c0, 0xf0ece2, 0xe07a30, 0x7a52b0], simpang = []; for (const e of L.E) for (const n of [e.a, e.b]) { const x = L.nx(n), z = L.nz(n); if (x > 4900 && x < 5540 && z > 4500 && z < 4620 && !/Jogokaryan$/.test(L.nama[e.n] || '')) simpang.push([x, z, e.w / 2 + 2.2]); }
+    for (let s = 14, i = 0; s < J.L - 12; s += 2.35, i++) for (const h of [-1, 1]) { J.at(s, o, h * 3.6, 0.8); if (simpang.some(([x, z, r]) => Math.hypot(o.x - x, o.z - z) < r) || Math.hypot(o.x - 5154, o.z - 4564) < 6 && h > 0) continue; A.push([i % 2 ? 'lapakA' : 'lapakB', o.x, o.z, o.ry + h * Math.PI / 2, W[Math.floor(acak(i * 2 + (h > 0)) * 7)], s]); } for (let s = 20; s < J.L - 10; s += 15) { J.at(s, o, 0, 0.8); U.push([o.x, o.z, o.ry]); }
+    return { lihat: () => [5196, 4562, 44, 1.42, 0.3], maju(dt, t) {
+      const c = E.app.K.now; for (const [n, x, z, ry, w, s] of A) { if (Math.hypot(x - c.x, z - c.z) > 330) continue; E.taruh(n, x, 0, z, ry, 1, w, 520); const i = Math.round(s * 3 + ry * 7); E.orang(Math.abs(i), x - Math.cos(ry) * 0.72, 0, z + Math.sin(ry) * 0.72, ry); if (acak(i) < 0.62) E.orang(Math.abs(i) + 7, x + Math.cos(ry) * 1.05, 0, z - Math.sin(ry) * 1.05, ry + Math.PI); }
+      for (const [x, z, ry] of U) E.taruh('tali', x, 0, z, ry, 1, 0xffffff, 700); for (const s of [6, J.L - 6]) { J.at(s, o, 0, 1); E.taruh('gapura', o.x, 0, o.z, o.ry, 1, 0xffffff, 1500); }
+      for (let i = 0; i < 150; i++) { const v = 0.45 + acak(i) * 0.4, k = i % 2 ? 1 : -1, s = ((t * v * k + acak(i + 50) * J.L) % J.L + J.L) % J.L; if (s < 1 || s > J.L - 1) continue; J.at(s, o, k * (0.35 + acak(i + 20) * 1.1), 0.6); if (Math.hypot(o.x - c.x, o.z - c.z) > 320) continue; const ry = o.ry + (k < 0 ? Math.PI : 0); if (i % 4 === 1) E.jalan('santri', o.x, 0, o.z, ry, s * k + 1e3, v, i); else E.orang(i + 400, o.x, 0, o.z, ry, s * k + 1e3, v); }
+    }, suara: () => [['gumam', 0.55 * E.dengar(5154, 4562, 260)]] };
+  },
+
+  /** The two gamelans of the palace in the pavilions of the great mosque: they play in turn, north and south. */
+  sekaten(E) {
+    E.pakai('gong', 'bonang', 'saron', 'niyagaA', 'niyagaB', 'duduk', 'dudukB', 'bakul', 'lampu'); const G = [[4993.2, 2289.8, -1], [4984.6, 2377.8, 1]], Y = 1.02, B = [[4975, 2322], [4975, 2326], [4975, 2343], [4975, 2347], [4967, 2338.5], [4985, 2338.5], [4990, 2338.5], [4966, 2329], [4980, 2329], [4986, 2329]];
+    const main = () => { const j = E.app.detik / 3600; return j >= 20 && j < 23 || (E.app.hari + 4) % 7 !== 5 && (j >= 8 && j < 11 || j >= 14 && j < 17); }, giliran = () => (Math.floor(E.app.detik / 900) % 2);
+    return { lihat: () => [4985, 2373, 20, 3.05, 0.14], maju(dt, t) {
+      const on = main(), kini = giliran(); G.forEach(([x, z, h], g) => {
+        const m = on && g === kini, hd = h > 0 ? Math.PI / 2 : -Math.PI / 2, tata = (n, u, v, ry = 0, w) => E.taruh(n, x + u, Y, z - v * h, hd + ry, 1, w ?? 0xffffff, 500), pemain = (i, u, v, ry) => tata(m && Math.sin(t * (2.6 + i % 3) + i * 1.9) > 0 ? 'niyagaB' : 'niyagaA', u, v, ry);
+        tata('gong', 0, -2.9); for (const u of [-3, 0, 3]) tata('lampu', u, 0.4); tata('bonang', 0, 1.6, Math.PI); if (on) pemain(0, 0, 2.45, Math.PI); for (let i = 0; i < 6; i++) { const u = (i % 3 - 1) * 2.6, v = i < 3 ? 0.2 : -1.35; tata('saron', u, v); if (on) pemain(i + 1, u, v - 0.62, 0); } if (on) for (const s of [-1, 1]) pemain(8 + s, s * 1.5, -2.2, Math.PI);
+        for (let i = 0; i < (on ? 30 : 6); i++) { const u = (i % 10 - 4.5) * 1.15 + acak(i + g * 40) * 0.5, v = 6.6 + Math.floor(i / 10) * 1.25 + acak(i + 7) * 0.4; E.taruh(i % 3 ? 'duduk' : 'dudukB', x + u, 0, z - v * h, h > 0 ? -Math.PI / 2 : Math.PI / 2, 1, BAJU[Math.floor(acak(i * 1.7 + g) * BAJU.length)], 400); }
+      });
+      B.forEach(([x, z], i) => { E.taruh('bakul', x, 0, z, z > 2333 ? Math.PI / 2 : -Math.PI / 2, 1, WARNA[i % 6], 400); if (i % 2) E.orang(i + 60, x + 0.5, 0, z + (z > 2333 ? -1.7 : 1.7), z > 2333 ? -Math.PI / 2 : Math.PI / 2); });
+      for (let i = 0; i < 26; i++) { const v = 0.5 + acak(i) * 0.3, r = 26, s = (t * v + acak(i + 9) * 2 * r) % (2 * r), k = s < r ? s : 2 * r - s, tegak = i % 2, x = tegak ? 4972 + acak(i + 4) * 2 : 4970 + k, z = tegak ? 2306 + k * 1.9 : 2334 + acak(i + 5) * 2, maju = s < r; E.orang(i + 120, x, 0, z, tegak ? (maju ? -Math.PI / 2 : Math.PI / 2) : maju ? 0 : Math.PI, s, v); }
+    }, suara: () => { if (!main()) return [['gumam', 0.2 * E.dengar(4978, 2334, 90)]]; const [x, z] = G[giliran()]; return [['gamelan-keraton', 0.6 * E.dengar(x, z, 170)], ['gumam', 0.25 * E.dengar(4978, 2334, 90)]]; } };
+  },
+
+  /** Archers of the palace sit in a row and shoot at one hanging stick, 30 metres away. */
+  jemparingan(E) {
+    E.pakai('pemanahA', 'pemanahB', 'panah', 'bandul', 'duduk', 'dudukB'); const T = [5072.6, 2925.5], N = 12, A = Array.from({ length: N }, (_, i) => { const x = 5061.6 + i * 1.28, z = 2954.6 + (i % 2) * 0.25; return { x, z, ry: Math.atan2(z - T[1], T[0] - x), d: Math.hypot(x - T[0], z - T[1]) }; }), F = 0.95;
+    return { lihat: () => [5069, 2945, 33, 0.12, 0.46], maju(dt, t) {
+      E.taruh('bandul', T[0], 0, T[1], -Math.PI / 2, 1, 0xffffff, 500); const babak = Math.floor(t / 40); A.forEach((p, i) => {
+        const u = (t + i * 3.1) % 10, k = Math.floor((t + i * 3.1) / 10), lepas = u > 7; E.taruh(u > 3.5 && !lepas ? 'pemanahA' : 'pemanahB', p.x, 0, p.z, p.ry, 1, LURIK[i % 5], 400); E.bayang(p.x, 0, p.z, 0, 1, 0.9); const letak = n => [T[0] + (acak(n * 3.7 + i) - 0.5) * 1.9, 0.4 + acak(n * 5.1 + i) * 0.95, T[1] - 1.0]; const [bx, by, bz] = letak(k);
+        if (lepas && u < 7 + F) { const f = (u - 7) / F, h = Math.sin(f * Math.PI) * 1.6; E.taruh('panah', p.x + (bx - p.x) * f, 0.52 + (by - 0.52) * f + h, p.z + (bz - p.z) * f, p.ry, 1, 0xffffff, 300); } for (let n = Math.max(0, babak * 4); n < k + (u >= 7 + F); n++) { const q = letak(n); if (k - n < 4) E.taruh('panah', q[0], q[1], q[2], p.ry, 1, 0xffffff, 160); } });
+      for (let i = 0; i < 26; i++) E.taruh(i % 3 ? 'duduk' : 'dudukB', 5060.5 + (i % 13) * 1.3 + acak(i) * 0.4, 0, 2959.5 + Math.floor(i / 13) * 1.5, Math.PI / 2, 1, BAJU[Math.floor(acak(i * 1.7) * BAJU.length)], 300); for (let i = 0; i < 9; i++) E.orang(i + 30, 5079 - acak(i) * 0.8, 0, 2932 + i * 2.2, Math.PI);
+    }, suara: () => [['gumam', 0.15 * E.dengar(5069, 2950, 70)]] };
+  },
+
+  /** Men on their way to Friday prayers at five large mosques, and home again. Nobody is shown praying. */
+  jumatan(E) { E.pakai('santri'); const J = jemaah(E, MASJID, [[11.25, 11.95, 12.42, 12.62]], (i, x, y, z, ry, s, v) => (i % 5 < 3 ? E.jalan('santri', x, y, z, ry, s, v, i) : E.orang([0, 2, 6, 7][i % 4] * 5, x, y, z, ry, s, v))); return { lihat: () => { const q = E.app.K.now, g = MASJID.reduce((a, b) => (Math.hypot(b[0] - q.x, b[1] - q.z) < Math.hypot(a[0] - q.x, a[1] - q.z) ? b : a)); return [g[0], g[1], 62, g[2], 0.42]; }, maju: J.maju }; },
+
+  misa(E) { E.pakai(); const T = GEREJA.map(([x, z, , P]) => { const p = P.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? b : a)); return [...p, 0.6]; }), J = jemaah(E, T, [6, 8.5, 16.5].map(m => [m - 0.5, m - 0.03, m + 1.1, m + 1.25]), (i, x, y, z, ry, s, v) => E.orang(i, x, y, z, ry, s, v)); return { lihat: () => { const q = E.app.K.now, g = T.reduce((a, b) => (Math.hypot(b[0] - q.x, b[1] - q.z) < Math.hypot(a[0] - q.x, a[1] - q.z) ? b : a)); return [g[0], g[1], 66, g[2], 0.42]; }, maju: J.maju }; },
+
   /** Teams climb greased trunks for the prizes on top; again and again they slide down. */
   merdeka(E) {
     E.pakai('pinang', 'panjat0', 'panjat1', 'panjat2'); const T = [[5001, 3170], [5023, 3166], [5045, 3171]];
@@ -217,4 +282,4 @@ const ADEGAN = {
 const JALUR = {
   beteng: [[5139, 2590], [4275, 2370], [4228, 3320], [5594, 3520], [5690, 2330], [5402, 2300], [5230, 2260]], takbiran: [[5010, 2300], [5038, 2250], [5260, 2250], [5260, 2440], [5040, 2440], [5038, 2303], [5010, 2335]], pakualaman: [[5230, 2240], [5230, 2003], [6446, 1960]], odong: [[4965, 3150], [5085, 3150], [5085, 3262], [4965, 3262], [4965, 3150]],
 };
-export { ADEGAN, GEREJA, JALUR };
+export { ADEGAN, GEREJA, JALUR, MASJID };

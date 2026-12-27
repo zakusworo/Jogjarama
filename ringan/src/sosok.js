@@ -16,7 +16,7 @@ export const RUPA = [
   { kepala: 'pendek', bawah: 'celana' }, { kepala: 'hijab', bawah: 'rok' }, { kepala: 'pendek', bawah: 'celana', tas: true }, { kepala: 'panjang', bawah: 'celana' },
   { kepala: 'hijab', bawah: 'celana', tas: true }, { kepala: 'topi', bawah: 'pendek' }, { kepala: 'blangkon', bawah: 'sarung' }, { kepala: 'caping', bawah: 'celana' },
 ];
-function kepala(B, x, y, gaya, n, helm) {
+export function kepala(B, x, y, gaya, n, helm) {
   if (helm) { B.bola(x + 0.045, y - 0.015, 0, 0.09, 0.115, 0.088, KAIN, { n, m: 4, k: 42 }); B.bola(x - 0.01, y + 0.03, 0, 0.145, 0.145, 0.13, KAIN, { n: n + 1, m: 5, k: helm, sampai: 0.72 }); if (n > 5) B.balok(x + 0.1, x + 0.15, y - 0.03, y + 0.06, -0.075, 0.075, 0x20262c, { k: 12, a: 0.02 }); if (gaya === 'hijab') B.pipa([[x - 0.03, y - 0.02, 0], [x - 0.02, y - 0.17, 0], [x, y - 0.27, 0]], [[0.12, 0.11], [0.13, 0.11], [0.17, 0.12]], KAIN, { n, k: 53 }); return; }
   B.bola(x + 0.012, y, 0, 0.095, 0.122, 0.082, KAIN, { n, m: 5, k: 42 }); if (n > 5) B.balok(x + 0.09, x + 0.122, y - 0.028, y + 0.012, -0.014, 0.014, KAIN, { k: 42, a: 0.018 });
   if (gaya === 'hijab') { B.bola(x - 0.018, y + 0.008, 0, 0.115, 0.142, 0.104, KAIN, { n, m: 5, k: 53, sampai: 0.8 }); B.pipa([[x - 0.012, y - 0.06, 0], [x, y - 0.17, 0], [x + 0.01, y - 0.3, 0]], [[0.1, 0.1], [0.14, 0.115], [0.215, 0.14]], KAIN, { n, k: 53 }); return; }

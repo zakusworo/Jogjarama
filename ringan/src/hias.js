@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Halus } from './halus.js';
-import { orang, penunggang } from './sosok.js';
+import { kepala, orang, penunggang } from './sosok.js';
 
 /**
  * Models of the celebrations (perayaan.js): x forward, y up, z right, metres. Each function returns a shape kit.
@@ -171,3 +171,54 @@ export const odong = kit(B => {
   for (const [x, y] of [T[1], T[4], T[5], T[8]]) B.pipa([[x, y, -0.68], [x, y, 0.68]], 0.028, KAIN, { n: 5, k: NEON }); B.balok(-1.4, 1.4, 0.36, 0.42, -0.6, 0.6, 0x2a2c30); for (const x of [-0.62, 0.22]) { B.balok(x - 0.22, x + 0.2, 0.62, 0.7, -0.55, 0.55, 0x7a2430); B.balok(x - 0.28, x - 0.2, 0.66, 1.12, -0.55, 0.55, 0x7a2430); }
   const D = (x, z, o) => { const O = new Halus(0.001); penunggang(O, { x, y: 0.7, tangan: [x + 0.42, 1.05, 0.14], kaki: [x + 0.48, 0.5, 0.12], helm: 0, baju: 0, n: 5, k: 0.88, ...o }); B.tempel(O, 0, 0, z); }; D(0.2, 0.3, { warnaBaju: 0x2f6fb8 }); D(0.2, -0.3, { warnaBaju: 0xd9a441, gaya: 'hijab' }); D(-0.64, 0.3, { warnaBaju: 0xc8453a, k: 0.7 }); D(-0.64, -0.3, { warnaBaju: 0x5b6f5a, gaya: 'topi' });
 });
+
+/** Somebody sitting cross-legged on the ground; hands are points, `baju` a fixed colour or null for the colour of the instance. */
+function bersila(B, { baju = null, bawah = 0x4a2f22, gaya = 'pendek', kiri = [0.3, 0.3, -0.16], kanan = [0.3, 0.3, 0.16], y = 0 } = {}) {
+  const w = baju ?? KAIN, k = baju === null ? CAT : 0; B.pipa([[-0.04, y + 0.02, 0], [-0.03, y + 0.18, 0], [0, y + 0.42, 0], [0.02, y + 0.58, 0], [0.03, y + 0.66, 0]], [[0.2, 0.15], [0.175, 0.125], [0.19, 0.12], [0.17, 0.1], [0.06, 0.055]], w, { n: 8, k }); B.pipa([[0.035, y + 0.62, 0], [0.045, y + 0.72, 0]], 0.048, KAIN, { n: 5, k: 42 }); kepala(B, 0.055, y + 0.8, gaya, 6);
+  for (const s of [-1, 1]) { const t = s < 0 ? kiri : kanan, sk = [t[0] * 0.45, (t[1] + y + 0.55) / 2 - 0.1, s * 0.27]; B.pipa([[0, y + 0.1, s * 0.1], [0.3, y + 0.13, s * 0.34], [0.34, y + 0.07, -s * 0.06]], [0.09, 0.075, 0.05], bawah, { n: 5, bulat: true }); B.pipa([[0.02, y + 0.57, s * 0.17], sk], [0.06, 0.045], w, { n: 5, k, bulat: true }); B.pipa([sk, t], [0.042, 0.032], w, { n: 5, k, bulat: true }); B.bola(...t, 0.04, 0.035, 0.04, KAIN, { n: 5, m: 3, k: 42 }); }
+}
+export const duduk = kit((B, gaya = 'pendek') => bersila(B, { gaya, bawah: gaya === 'hijab' ? 0x3a3440 : 0x2f3442 }));
+
+// Evening market of Ramadan
+const CAMILAN = [0xe8b64a, 0xc8502e, 0x6aa84a, 0xf2ead6, 0x9a5a2c, 0xd95a86];
+/** Stall of the market: table, food, awning in the colour of the instance and a bulb. */
+export const lapak = kit((B, j = 0) => {
+  B.balok(-0.34, 0.36, 0.74, 0.8, -0.98, 0.98, 0xd8d2c4); B.balok(0.33, 0.37, 0.1, 0.78, -0.98, 0.98, KAIN, { k: CAT }); for (const [x, z] of [[-0.6, -1], [-0.6, 1], [0.6, -1], [0.6, 1]]) tiang(B, x, z, 0, x > 0 ? 2.05 : 2.4, 0.02, 0x9aa0a4, { n: 4 }); B.kulit([-1.06, 1.06].map(z => [[-0.75, 2.42], [0.1, 2.3], [0.8, 2.05], [0.83, 1.84], [0.8, 1.84], [0.77, 2.01], [0.1, 2.26], [-0.75, 2.38]].map(([x, y]) => [x, y, z])), KAIN, CAT);
+  for (let i = 0; i < 8; i++) { const z = -0.8 + (i >> 1) * 0.52, x = i % 2 ? 0.16 : -0.16, c = CAMILAN[(i * 2 + j * 3) % 6]; if ((i + j) % 3) { B.balok(x - 0.13, x + 0.13, 0.8, 0.84, z - 0.2, z + 0.2, 0xe9e6de); for (const [a, b] of [[-0.06, -0.1], [0.06, 0], [-0.06, 0.1]]) B.bola(x + a, 0.88, z + b, 0.07, 0.055, 0.07, c, { n: 5, m: 3 }); } else { tiang(B, x, z, 0.8, 1.06, 0.1, c, { n: 7 }); tiang(B, x, z, 1.06, 1.09, 0.105, 0xe9e6de, { n: 7 }); } }
+  B.bola(0.1, 1.98, 0, 0.06, 0.08, 0.06, 0xfff0c4, { n: 6, m: 4, k: LP });
+});
+/** Gate at the end of the street, with crescent and lamps. */
+export const gapuraRamadan = kit(B => {
+  for (const s of [-1, 1]) { B.balok(-0.35, 0.35, 0, 4.1, s * 3.6 - 0.35, s * 3.6 + 0.35, 0x1f7a56); B.balok(-0.42, 0.42, 0, 0.5, s * 3.6 - 0.42, s * 3.6 + 0.42, PUTIH); B.balok(-0.42, 0.42, 4.0, 4.2, s * 3.6 - 0.42, s * 3.6 + 0.42, EMAS); B.kulit([[0.42, 0], [0.46, 0.25], [0.3, 0.6], [0.05, 0.95]].map(([r, h]) => Array.from({ length: 10 }, (_, i) => [Math.cos(i / 10 * TAU) * r, 4.2 + h, s * 3.6 + Math.sin(i / 10 * TAU) * r])), EMAS); }
+  const N = 12, P = Array.from({ length: N + 1 }, (_, i) => { const a = i / N * Math.PI; return [Math.cos(a) * 3.3, 3.5 + Math.sin(a) * 1.15]; }); lempeng(B, [...P, [-3.3, 5.35], [-1.2, 5.9], [0, 6.2], [1.2, 5.9], [3.3, 5.35]], -0.14, 0.14, 0x239066); for (const [z, y] of P) for (const s of [-1, 1]) B.bola(s * 0.18, y + 0.06, z, 0.06, 0.06, 0.06, 0xffe08a, { n: 5, m: 3, k: LP }); bulanBintang(B, 0, 6.95, 0, 0.6);
+});
+/** Lamps on a wire across the street, with small stars. */
+export const taliLampu = kit((B, w = 7.4) => { const L = Array.from({ length: 13 }, (_, i) => { const t = i / 12 * 2 - 1; return [0, 4.5 + t * t * 0.7, t * w / 2]; }); B.pipa(L, 0.012, 0x2a2a2c, { n: 3 }); L.forEach(([x, y, z], i) => (i % 4 === 2 ? bintang(B, x, y - 0.24, z, 0.2, 0xffd84a) : B.bola(x, y - 0.08, z, 0.055, 0.07, 0.055, [0xffe9b0, 0x7ce0a0, 0xffe9b0, 0xffc05a][i % 4], { n: 5, m: 3, k: LP }))); for (const s of [-1, 1]) tiang(B, 0, s * w / 2, 0, 5.25, 0.03, BAMBU, { n: 4 }); });
+/** On the way to the mosque: white shirt, sarong and black cap. */
+export const santri = berseragam(PUTIH, 0x2d5a4a, B => { B.tulang = 1; B.pipa([[0, 1.67, 0], [0, 1.77, 0]], [[0.122, 0.105], [0.116, 0.1]], HITAM, { n: 9, bulat: true }); }, { bawah: 'sarung' });
+
+// Gamelan of Sekaten
+const UKIR = 0x7a1f1a, PERUNGGU = 0xb8862e;
+const pencu = (B, x, y, z, r, hadap = 'y') => { if (hadap === 'x') { B.pipa([[x - 0.09, y, z], [x + 0.05, y, z], [x + 0.06, y, z]], [r, r, r * 0.3], PERUNGGU, { n: 16 }); B.bola(x + 0.06, y, z, 0.05, r * 0.2, r * 0.2, 0xe0b85a, { n: 8, m: 5 }); } else { B.pipa([[x, y, z], [x, y + r * 0.8, z], [x, y + r, z]], [r * 0.85, r, r * 0.35], PERUNGGU, { n: 9 }); B.bola(x, y + r, z, r * 0.28, r * 0.25, r * 0.28, 0xe0b85a, { n: 6, m: 4 }); } };
+/** Two great gongs in a carved frame. */
+export const gong = kit(B => { for (const s of [-1, 0, 1]) { B.balok(-0.07, 0.07, 0, 1.6, s * 1.15 - 0.05, s * 1.15 + 0.05, UKIR); B.balok(-0.32, 0.32, 0, 0.1, s * 1.15 - 0.07, s * 1.15 + 0.07, UKIR); } B.balok(-0.08, 0.08, 1.55, 1.7, -1.35, 1.35, UKIR); lempeng(B, [[-1.3, 1.7], [-0.7, 1.86], [0, 2.12], [0.7, 1.86], [1.3, 1.7]], -0.03, 0.03, EMAS); for (const s of [-1, 1]) pencu(B, 0, 0.86, s * 0.57, 0.46, 'x'); });
+/** Bare bulb under a roof. */
+export const lampu = kit(B => { B.pipa([[0, 2.75, 0], [0, 3.6, 0]], 0.008, HITAM, { n: 3 }); B.bola(0, 2.68, 0, 0.09, 0.11, 0.09, 0xfff0c4, { n: 7, m: 5, k: LP }); });
+/** Two rows of kettles on a low frame. */
+export const bonang = kit(B => { B.balok(-0.3, 0.3, 0.12, 0.36, -1.05, 1.05, UKIR); B.balok(-0.31, 0.31, 0.32, 0.37, -1.06, 1.06, EMAS); for (let i = 0; i < 14; i++) pencu(B, i % 2 ? 0.15 : -0.15, 0.36, -0.9 + (i >> 1) * 0.3, 0.125); });
+/** Bronze bars over a carved box. */
+export const saron = kit(B => { B.balok(-0.17, 0.17, 0, 0.3, -0.62, 0.62, UKIR); B.balok(-0.19, 0.19, 0.26, 0.3, -0.64, 0.64, EMAS); for (let i = 0; i < 7; i++) B.balok(-0.16 - i * 0.004, 0.16 + i * 0.004, 0.31, 0.36, -0.55 + i * 0.16, -0.43 + i * 0.16, PERUNGGU); });
+/** Player with a mallet, lifted or down. */
+export const niyaga = kit((B, atas = 0) => { bersila(B, { baju: 0x1f2f55, gaya: 'blangkon', kiri: [0.36, 0.42, -0.2], kanan: [0.38, atas ? 0.72 : 0.46, 0.18] }); B.pipa([[0.36, atas ? 0.72 : 0.46, 0.18], [0.62, atas ? 0.86 : 0.42, 0.12]], 0.014, BAMBU, { n: 4 }); B.pipa([[0.6, atas ? 0.92 : 0.48, 0.12], [0.62, atas ? 0.78 : 0.36, 0.12]], 0.035, 0x7a4a26, { n: 6 }); });
+/** Seller on a mat with a winnow of red eggs on sticks and rice in leaves. */
+export const bakul = kit(B => { bersila(B, { gaya: 'hijab' }); B.balok(-0.5, 1.15, 0, 0.02, -0.75, 0.75, 0xb99a62); for (const [z, c] of [[-0.36, 0xc22a22], [0.36, 0x4f8a3e]]) { B.pipa([[0.78, 0.02, z], [0.78, 0.13, z]], [0.24, 0.33], 0xa8824a, { n: 10 }); for (let i = 0; i < 7; i++) { const a = i * 2.4, r = 0.07 + i * 0.026, x = 0.78 + Math.cos(a) * r, w = z + Math.sin(a) * r; if (z < 0) { B.pipa([[x, 0.12, w], [x, 0.42, w]], 0.007, BAMBU, { n: 3 }); B.bola(x, 0.45, w, 0.032, 0.042, 0.032, c, { n: 6, m: 4 }); } else B.balok(x - 0.06, x + 0.06, 0.12, 0.2, w - 0.045, w + 0.045, c); } } });
+
+// Archery of the palace: seated, the bow held level
+export const pemanah = kit((B, tarik = 1) => {
+  const h = 0.5, b = 0.62; bersila(B, { gaya: 'blangkon', kiri: [b, h, -0.05], kanan: tarik ? [0.16, h + 0.03, 0.12] : [0.42, h - 0.05, 0.14] }); const d = tarik ? 0.17 : 0; B.pipa([[b - 0.2 - d, h, -0.86], [b - 0.02, h, -0.42], [b + 0.02, h, 0], [b - 0.02, h, 0.42], [b - 0.2 - d, h, 0.86]], [0.008, 0.017, 0.02, 0.017, 0.008], 0x4a2a16, { n: 5 }); const t = tarik ? 0.18 : b - 0.2;
+  for (const s of [-1, 1]) B.pipa([[b - 0.2 - d, h, s * 0.86], [t, h, 0]], 0.004, PUTIH, { n: 3 }); if (tarik) B.pipa([[t, h, 0], [t + 0.72, h, 0]], 0.006, BAMBU, { n: 3 });
+});
+/** Arrow in flight, along x. */
+export const panah = kit(B => { B.pipa([[-0.36, 0, 0], [0.36, 0, 0]], 0.011, BAMBU, { n: 4 }); B.pipa([[0.34, 0, 0], [0.44, 0, 0]], [0.016, 0.003], 0x50565a, { n: 4 }); for (const s of [0, 1]) B.balok(-0.34, -0.2, s ? -0.035 : -0.003, s ? 0.035 : 0.003, s ? -0.003 : -0.035, s ? 0.003 : 0.035, 0xe04838); });
+/** The hanging stick of 33 cm, head red, neck yellow, body white, before a bank of straw. */
+export const bandul = kit(B => { for (const s of [-1, 1]) tiang(B, 0, s * 0.75, 0, 1.75, 0.03, BAMBU, { n: 5 }); B.pipa([[0, 1.72, -0.85], [0, 1.72, 0.85]], 0.025, BAMBU, { n: 5 }); B.pipa([[0, 1.72, 0], [0, 1.05, 0]], 0.006, 0xe8e4da, { n: 3 }); for (const [a, b, c] of [[0.72, 0.97, 0xf4f1ea], [0.97, 0.99, 0xf0c030], [0.99, 1.05, 0xd0241c]]) B.pipa([[0, a, 0], [0, b, 0]], 0.02, c, { n: 7 }); B.balok(-1.5, -1.1, 0, 1.5, -1.5, 1.5, 0xc0a05a); for (let i = 0; i < 4; i++) B.balok(-1.09, -1.07, 0.22 + i * 0.34, 0.26 + i * 0.34, -1.5, 1.5, 0x7a5c2c); });

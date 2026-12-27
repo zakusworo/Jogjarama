@@ -64,6 +64,8 @@ Simulated scenes for a chosen date. What is known about each is in [research/yog
 | ![Palace guards in red walk ahead of cones of food](screenshots/yogya/raya-garebeg.jpg)<br>Garebeg of the palace | ![Lit floats with leaf-shaped figures and an elephant god on Malioboro](screenshots/yogya/raya-wayang.jpg)<br>Wayang Jogja Night Carnival |
 | ![Fireworks over the lit city around Tugu](screenshots/yogya/raya-new-year.jpg)<br>New Year's Eve at Tugu | ![A red and yellow dragon carried by dancers](screenshots/yogya/raya-dragon.jpg)<br>Chinese New Year on Malioboro |
 | ![Giant painted demons carried past the temple](screenshots/yogya/raya-ogoh.jpg)<br>Ogoh-ogoh at Prambanan | ![Kites with long tails above a beach](screenshots/yogya/raya-kites.jpg)<br>Kite festival, Parangkusumo |
+| ![Rows of stalls with coloured awnings along a street at dusk](screenshots/yogya/raya-ramadan.jpg)<br>Ramadan market of Jogokariyan | ![Players at bronze instruments in an open pavilion, with listeners on the grass](screenshots/yogya/raya-sekaten.jpg)<br>Gamelan of Sekaten |
+| ![Archers sit in a row and aim at a target across a paved yard](screenshots/yogya/raya-archery.jpg)<br>Palace archery | |
 
 ## Disasters
 

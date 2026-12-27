@@ -122,6 +122,8 @@ Loops are fetched when first heard and dropped after 30 s of silence, because on
 | `ringan/src/pantau.js` | Transport monitor, follow card and junction cameras |
 | `ringan/src/antarmuka.js`, `gaya.css`, `unsur.js` | Pages, panel and view buttons; styles; small building blocks. Read `ringan/DESIGN.md` first |
 | `ringan/src/pita.js`, `rel.js`, `ringkasan.js` | Header and day chart; the axis in Places; the Now page |
+| `ringan/src/hutan.js` | Chooses the trees of a view one by one and draws them near to far |
+| `ringan/src/lampu.js` | Map of the street lamps and floodlights at night |
 | `ringan/src/lensa.js`, `model.js` | Miniature lens; models of the attackers |
 | `ringan/blender/` | Blender scripts for the models |
 | `ringan/src/label.js`, `peta-kecil.js`, `periksa.js` | Names on the map, overview map, inspector |
@@ -145,7 +147,7 @@ The files in `ringan/public/peta/` are generated and not in the repository (184 
 
 A chosen date (`app.tanggal`, `?tanggal=2026-12-25`) replaces today everywhere: weekday, kind of day, weather, moon, prayer times. `app.saat` is that moment in milliseconds. New code asks it and not `Date.now()`. "Live" clears the date.
 
-`kalender.js` says which celebrations are on at an hour of a day. `perayaan.js` holds one function for each in `ADEGAN`. It runs when the day comes, may build models then, and returns `maju(dt, t)`, which writes instances anew in every frame, `lihat()` for the camera and, if something can be followed, `ikut()`. To add one: a line in `RAYA`, a scene in `ADEGAN`, the words `r-<id>` and `r-<id>I` in both languages, and a row in `docs/research/yogya-celebrations.md`. A test compares the four.
+`kalender.js` says which celebrations are on at an hour of a day. `perayaan.js` holds one function for each in `ADEGAN`. It runs when the day comes, may build models then, and returns `maju(dt, t)`, which writes instances anew in every frame, `lihat()` for the camera and, if something can be followed, `ikut()`. To add one: a line in `RAYA`, a scene in `ADEGAN`, the words `r-<id>` and `r-<id>I` in both languages, and a row in `docs/research/yogya-celebrations.md`. A test compares the four. `tiap` marks what comes back every evening or week and is no celebration: it is listed, but not announced. The moving dates of 2028 are estimates, and the list says so.
 
 Models that carry lamps are lit a little at night through `uB.w` between 0.1 and 0.5 in the shader. Fireworks and the trail of the sleigh are particles of the kind `kembang` in `zarah.js`.
 
@@ -153,7 +155,7 @@ Models that carry lamps are lit a little at night through `uB.w` between 0.1 and
 
 - **From OpenStreetMap:** streets, their direction, buildings, 116 routes (24 bus, 92 train; read on 25 December 2026), stops, service hours, most bus intervals, positions of traffic lights and stations.
 - **Inferred:** the path of a bus between two stops, as described below, and the order of pieces where a train route has gaps. Lines without an interval get one of 20 minutes, or 12 on the UGM campus. An unnamed stop takes the name of the nearest stop or street; stops outside the map have no name and are shown as "beyond this map".
-- **Invented:** train times, traffic light timing, the number of vehicles and people, delays, flights with their stands and liveries, and the running speed between stops. So are parked vehicles, power lines, awnings, shop signs, equipment on roofs, eaves, balconies, porches and other parts on walls, and the colours and window patterns of ordinary buildings. A bus is late only when simulated traffic, a red light or a closed crossing holds it.
+- **Invented:** train times, traffic light timing, the number of vehicles and people, delays, flights with their stands and liveries, and the running speed between stops. So are the street lamps and the floodlights on sights, parked vehicles, power lines, awnings, shop signs, equipment on roofs, eaves, balconies, porches and other parts on walls, and the colours and window patterns of ordinary buildings. A bus is late only when simulated traffic, a red light or a closed crossing holds it.
 
 - **Simulated:** weather, wind, crowds, flights, street closures, disasters and all damage counts. Nothing of it is a forecast or a warning.
 
@@ -197,19 +199,21 @@ node ringan/bake/searah.mjs                            # reads the raw map tiles
 - **Fronts:** offices use one of five patterns (curtain wall, ribbon windows, pilasters and others) and shops one of four, chosen by the building's number. Awnings, blade signs, air conditioners, stair houses and tanks are real triangles and are drawn up to 1 km away. Windows are recessed: the shader shifts the pane against the wall by the direction of view and shades the sides of the opening. Open shops have depth in the same way.
 - **Parts on walls and roofs:** eaves, ridge caps, window hoods, sills, balconies, pilasters, sun shades and porches (`ringan/bake/rincian.mjs`). Each part is a box stored as one record of 24 bytes, and the shader makes its corners. They lie in files of their own (`r_*.bin.gz`), are fetched for the tiles around the camera only, and are drawn up to 430 m, small ones up to 95 m. Their places follow the window pattern of the shader, so a change to that pattern in `bahan.js` must be made in `rincian.mjs` too. Some low houses get a roof with two pitches after the joglo. All of this is invented, not surveyed.
 - **Parts on landmarks:** the builders add window frames, sills, glazing bars, louvres, ridge caps and tile edges through `src/world/landmarks/yogya/rinci.js`. They use the same records and the same distances. `B.pane` and `B.arch` with a glass colour, and `B.hip`, `B.gable` and `B.frustum`, add theirs without being asked; other parts come from `B.R`.
-- **Trees:** the common kinds have crowns of uneven clumps. Cards on the clumps carry leaves that the shader cuts out. From 110 m on they leave one by one, and far away a tree is a simple ball with smooth shading, on a stem if its crown starts high.
+- **Trees:** the common kinds have crowns of uneven clumps. Cards on the clumps carry leaves that the shader cuts out. From 110 m on they leave one by one, and far away a tree is a simple ball with smooth shading, on a stem if its crown starts high. `hutan.js` tests each plant against the view and sorts them from near to far, so a crown hides what stands behind it before that is shaded. The solid core of a crown and its loose leaves are drawn apart, because only the leaves need the costly test for holes.
 - **Round parts:** columns, domes, bells and statues of the landmarks get smooth normals while baking. How far an edge may turn before it stays sharp depends on the width of the face, so walls and roofs keep their edges.
 - **Vehicles:** close to the camera detailed models are drawn, beyond that simple ones. Six kinds of car are built by `ringan/src/mobil.js` when the page opens, in two levels of detail; the change is at about 62 m. They are generic types, not models of a make. The truck comes from JakSim (`kendaraan.bin.gz`, made by `npm run bake`). Motorcycles, bicycles, becak, horse carts, buses and trains were built for this engine. A vehicle keeps its model and paint.
 - **Signals:** poles stand at the stop line on the left, and the lit lamp is the one the traffic obeys.
 - **Light:** the sun has its true place for the date and hour. In December it stands south of the city at noon, so a view from the south-east in the morning shows few shadows; turn the map or change the hour to see the relief.
+- **Night:** `lampu.js` works out one brightness for every 8 m of the map from the width of the streets, and the shaders light the ground and the walls that face a street with it. Sights of the city and the temple of Prambanan get a floodlight. No lamp was surveyed.
+- **Hidden surfaces:** within 400 m the buildings are first drawn into the depth buffer alone, so a wall behind another one costs no shading.
 
 ## Limits
 
 - No interiors. People on the pavement have no homes, jobs or trips.
 - Jets fly at the Glagah map only. Adisutjipto lies outside the city map, so there a turboprop passes over but does not land.
-- The pine forest of Mangunan is the heaviest view for the graphics card, because every trunk and crown is drawn.
+- The whole city from above is the heaviest view: about 24 ms a frame at 1440 x 900 on the laptop used here (AMD Vega 8). The changes of 27 December 2026 did not help it. Close to the ground they did: Malioboro went from 20.8 to 17.5 ms a frame.
 - The damage shader works per building, so walls do not break into pieces.
-- Large clouds of dust cost time. On the laptop used here (AMD Vega 8, window 1280 x 800, map 1166 x 616) the picture drops to 45 fps after a large meteor and 35 fps in a nuclear explosion; the lens costs about 4 fps of that. Other views measured, by day and night, hold 55 to 60 fps. Measured on 27 December 2026 without the lens, in frames taken in turn: wall parts cost up to 0.5 ms and recessed windows up to 0.7 ms of a frame that takes 10 to 14 ms close to the ground.
+- Large clouds of dust cost time. On the laptop used here (AMD Vega 8, window 1280 x 800, map 1166 x 616) the picture drops to 45 fps after a large meteor and 35 fps in a nuclear explosion; the lens costs about 4 fps of that. Other views measured, by day and night, hold 55 to 60 fps. Measured on 27 December 2026 without the lens, in frames taken in turn: wall parts cost up to 0.5 ms and recessed windows up to 0.7 ms of a frame that takes 10 to 14 ms close to the ground. The Ramadan market, Sekaten, the archery and the walkers to mosque and church cost 0.3 to 0.7 ms each.
 - Merapi and Merbabu are fitted curves at the true place and height, not survey data. On the Merapi map the real terrain is used.
 - Trans Jogja lines leave the maps; a bus is drawn only while it is on the loaded map.
 - `npm run bake` needs about 1.5 GB of memory for the city.
@@ -219,5 +223,9 @@ node ringan/bake/searah.mjs                            # reads the raw map tiles
 ```bash
 node --test tests/ringan.test.mjs   # timetable, traffic, file format, words, baked maps
 node ringan/uji/halaman.mjs         # clicks every control in Chrome; needs a served build
-node ringan/uji/halaman.mjs URL bencana   # one part only: ringkas, angkutan, tempat, bencana, jenis, tampilan, lensa, suara, laga, akhir, tenang, udara, orang, telepon, ukuran
+node ringan/uji/halaman.mjs URL bencana   # one part only: ringkas, angkutan, tempat, bencana, jenis, tampilan, lensa, suara, laga, akhir, tenang, udara, orang, raya, telepon, ukuran
 ```
+
+## Publishing
+
+`npm run build` leaves the whole site in `dist-ringan/`, about 220 MB, and any static web server can offer it, in a sub-folder too. A first visit to the city loads about 14 MB before the first picture and about 70 MB in all. The workflow `.github/workflows/pages.yml` puts the site on GitHub Pages. It runs only when somebody starts it by hand, and Pages must be set to "GitHub Actions" in the settings of the repository first.

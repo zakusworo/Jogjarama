@@ -82,13 +82,14 @@ More pictures are in the [gallery](docs/gallery.md).
 
 Choose the hour, rain or a thunderstorm, and one of eight kinds of day, such as Ramadan, Lebaran or car-free Malioboro. The miniature look comes from a lens that blurs what is near and far; K turns it off.
 
-Pick a date on the Day page and the city celebrates it. On 25 December Santa and his reindeer circle the church nearest to you. There are fireworks on New Year's Eve, a dragon on Malioboro, ogoh-ogoh at Prambanan, the food mountains of the Garebeg with palace guards and elephants, the silent walk of 1 Sura, kites over Parangkusumo and more. The scenes are simulated, and some are plain fun; the [dossier](docs/research/yogya-celebrations.md) says which.
+Pick a date on the Day page and the city celebrates it. On 25 December Santa and his reindeer circle the church nearest to you. There are fireworks on New Year's Eve, a dragon on Malioboro, ogoh-ogoh at Prambanan, the food mountains of the Garebeg with palace guards and elephants, the silent walk of 1 Sura, kites over Parangkusumo, the Ramadan market of Jogokariyan, the gamelans of Sekaten, archers at the palace and more. On Fridays and Sundays people walk to mosque and church. The scenes are simulated, and some are plain fun; the [dossier](docs/research/yogya-celebrations.md) says which.
 
 ![Santa and nine reindeer fly over the church of Kotabaru at night](docs/screenshots/yogya/raya-santa.jpg)
 
 | | |
 |---|---|
 | ![Palace guards in red walk ahead of cones of food](docs/screenshots/yogya/raya-garebeg.jpg)<br>Garebeg of the palace | ![Lit floats with leaf-shaped figures and an elephant god on Malioboro](docs/screenshots/yogya/raya-wayang.jpg)<br>Wayang Jogja Night Carnival |
+| ![Rows of stalls with coloured awnings along a street at dusk](docs/screenshots/yogya/raya-ramadan.jpg)<br>Ramadan market of Jogokariyan | ![Players at bronze instruments in an open pavilion, with listeners on the grass](docs/screenshots/yogya/raya-sekaten.jpg)<br>Gamelan of Sekaten |
 
 ### Break it, then send the robot
 
@@ -142,7 +143,7 @@ The city map is 5.75 x 7.8 km, with 157,908 buildings and 13,755 stretches of st
 | From photographs | The look of the landmarks. Sources and guesses are in the [city](docs/research/yogya-landmarks.md) and [province](docs/research/diy-landmarks.md) dossiers |
 | Computed | Where each bus should be now, from its route and interval. This is not GPS |
 | Estimated | Most heights, and everything about ordinary buildings except their outline |
-| Simulated or invented | Street traffic, delays, train times, light timing, flights, weather, people, animals, celebrations, disasters and their damage |
+| Simulated or invented | Street traffic, delays, train times, light timing, flights, weather, people, animals, street lamps, celebrations, disasters and their damage |
 
 People on the street have no homes or jobs, buildings have no interiors, and the city map is flat. Hills are drawn only on the maps outside it.
 
@@ -160,7 +161,7 @@ Measured on a laptop with AMD Vega 8 graphics, in Chrome at 1280 x 800 from a lo
 
 The first 40 seconds of a robot battle averaged 44 fps at 1366 x 768 on the same laptop; one frame in twenty took 33 ms or longer. When the laptop is hot from other work, Prambanan falls to about 40 fps.
 
-These figures are from before the buildings and cars got more detail on 27 December 2026. Since then ten fixed views of the city, without the miniature lens, take 8.5 to 10.8 ms of graphics time per frame, against 8.7 to 10.1 ms before. Close to the ground it is 10 to 14 ms, and up to 17 ms in the heaviest view on a warm laptop; 60 fps allows 16.7 ms.
+These figures are from before the buildings and cars got more detail on 27 December 2026. Since then ten fixed views of the city, without the miniature lens, take 8.5 to 10.8 ms of graphics time per frame, against 8.7 to 10.1 ms before. Close to the ground it is 10 to 14 ms, and up to 17 ms in the heaviest view on a warm laptop; 60 fps allows 16.7 ms. A later change draws hidden walls and trees more cheaply: at 1440 x 900 the time between frames on Malioboro fell from 20.8 to 17.5 ms, still short of 60 fps. The whole city seen from above did not gain and takes about 24 ms.
 
 ## Work on it
 

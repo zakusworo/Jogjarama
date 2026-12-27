@@ -31,6 +31,9 @@ export const YOGYA_HALLS = {
   // Masjid Gedhe Kauman: tajug lambang teplok (three roofs) behind an open limasan serambi
   w611384911: { n: 'Masjid Gedhe Kauman', h: 20, roof: 'tajug', tiers: 3, tone: 'zinc', plinth: 1.1, trim: 'cream', t: 'mosque' },
   w1086011409: { n: 'Serambi Masjid Gedhe Kauman', h: 9.5, roof: 'limasan', open: true, tone: 'zinc', plinth: 1.0, grid: 4.6, trim: 'gold', t: 'mosque' },
+  // the two pavilions of the Sekaten gamelan beside the yard; open on pillars and limasan are INFERRED
+  w611384687: { n: 'Pagongan Lor', h: 6.4, roof: 'limasan', open: true, tone: 'zinc', plinth: 1.0, grid: 4, trim: 'gold' },
+  w611384677: { n: 'Pagongan Kidul', h: 6.4, roof: 'limasan', open: true, tone: 'zinc', plinth: 1.0, grid: 4, trim: 'gold' },
   // Kepatihan, the governor's compound on Malioboro, and the Sonobudoyo museum
   w283413603: { n: 'Bangsal Kepatihan', h: 11, roof: 'joglo', open: true, plinth: 0.7, grid: 4.6, trim: 'green', t: 'government' },
   w283412235: { n: 'Bangsal Kepatihan', h: 9.5, roof: 'limasan', plinth: 0.7, trim: 'green', t: 'government' },

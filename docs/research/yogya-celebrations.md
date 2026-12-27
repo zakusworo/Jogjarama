@@ -6,7 +6,7 @@ The shapes are our own simplified designs. No photograph, model, costume pattern
 
 ## Dates
 
-Moving holidays of 2026 and 2027 come from the joint decrees of three ministers [1, 2]: `VERIFIED`. The page accepts dates of these two years only, because later moving dates have no decree yet. Days in the Javanese week are computed (`pasaran` in `jadwal.js`).
+Moving holidays of 2026 and 2027 come from the joint decrees of three ministers [1, 2]: `VERIFIED`. No decree exists for 2028 yet. Its moving dates are `INFERRED` and the page marks them as estimates: the Islamic and Chinese ones come from the calendars built into Node (`islamic-umalqura`, `chinese`), Easter from its rule, and Nyepi and Waisak from a list that calls itself a prediction [21]. The page accepts dates from 2026 to 2028. Days in the Javanese week are computed (`pasaran` in `jadwal.js`).
 
 | Scene | Days | Status of the date |
 |---|---|---|
@@ -25,6 +25,11 @@ Moving holidays of 2026 and 2027 come from the joint decrees of three ministers 
 | Wayang Jogja Night Carnival | 7 October | `VERIFIED` for 2026 [8] |
 | Pilgrims | Nights before Selasa Kliwon and Jumat Kliwon | `VERIFIED` custom [9] |
 | Ghosts | Nights before Jumat Kliwon | Invented |
+| Ramadan market | 18 February to 19 March 2026; 8 February to 8 March 2027 | First day of 2026 `VERIFIED` [22, 23]; the rest follows from Idulfitri: `INFERRED` |
+| Sekaten | 20 to 25 August 2026; 9 to 14 August 2027 | 2026 `VERIFIED` [24]; 2027 `INFERRED` from the Garebeg |
+| Palace archery | Every Selasa Wage, 15.00 to 17.30 | Day `VERIFIED` for 2012 [25]; "afternoon" is all that the source says of the hour. Whether it is held today is `UNKNOWN` |
+| Friday prayers | Fridays, 11.12 to 12.48 | Day known; the minutes are `INFERRED` |
+| Sunday mass | Sundays at 06.00, 08.30 and 16.30 | The hours of Palm Sunday 2025 at Kotabaru [26]. No list for ordinary Sundays was found: `INFERRED` |
 | Pedal cars | Every evening, 18.18 to 23.42 | `VERIFIED` that they run in the evening [10]; no official hours were found |
 
 ## Scenes
@@ -46,6 +51,11 @@ Moving holidays of 2026 and 2027 come from the joint decrees of three ministers 
 | Wayang carnival | Theme of 2026: the birth of Ganesha; main stage at Titik Nol [8] | The floats (kayon, Ganesha, Semar) and the dancers |
 | Pilgrims | Visitors to Cepuri and the beach on these nights [9] | The candles on the sand, and the green shimmer out at sea, which stands for the tale of Ratu Kidul |
 | Ghosts | Not researched. Pocong and kuntilanak are figures of Indonesian folk tales | Their appearance at the two banyans |
+| Ramadan market | About 400 stalls stood close together along almost the whole street of the mosque in 2026, with ornamental lamps and a gate [22, 23]. Ramadan markets run from about 17.00 until shortly before Isya, and the street is closed meanwhile [27] | Shape of stalls, gate and lamps; the exact stretch, about 600 m; opening at 15.30. The free meals on plates, 3,800 a day, are not shown |
+| Sekaten | Two gamelans of the palace play in turn in two pavilions beside the yard, Kyai Nagawilaga in the north and Kyai Guntur Madu in the south, at 08 to 11, 14 to 17 and 20 to 23 o'clock, and only at night on Friday [24, 28]. Sellers offer savoury rice and eggs dyed red [29] | Number of players and instruments; a change every quarter of an hour; the same hours on every day; the audience on the ground. The loop is our own and quotes no piece of Sekaten |
+| Palace archery | Archers in Javanese dress sit cross-legged [30] and shoot four arrows a round at a hanging stick with a head and a body, in the yard Kemandungan [25]. The stick is 33 cm long, red, yellow and white, 30 m away [31] | Which of the two yards of that name: the southern one is a guess, as only there 30 m are free. Twelve archers, the bank of straw, the watchers |
+| Friday prayers | Not researched | People walk to five large mosques and home again. Nobody is shown praying, and no sound is added |
+| Sunday mass | Not researched | People walk to the fourteen churches and home again |
 | Pedal cars | Lit pedal cars around Alun-Alun Kidul [10] | Shapes, number and speed |
 
 A procession is placed by the clock: the same date and hour show the same picture. When its end has left the route, it starts again, so a visitor always finds one. Streets under a procession are closed to motor vehicles, and other vehicles on its way are not drawn. During a disaster the scenes are hidden.
@@ -53,6 +63,10 @@ A procession is placed by the clock: the same date and hour show the same pictur
 ## Alun-Alun Kidul
 
 The square is mapped as a park, so the baker planted trees over it until 27 December 2026. It is now an open field with its two banyans, like the ground on which the pedal cars and the walk between the trees take place [10]: `OBSERVED`.
+
+## Looked for and left out
+
+The Ramayana ballet is danced on the open stage west of Prambanan on Tuesday, Thursday and Saturday evenings. The stage has no outline in the map data, so no scene was built; the gamelan sounds there on those evenings.
 
 ## Sources
 
@@ -76,3 +90,14 @@ The square is mapped as a park, so the baker planted trees over it until 27 Dece
 18. Guards of the palace: https://sonobudoyo.jogjaprov.go.id/en/tulisan/read/bregada-prajurit-keraton-yogyakarta
 19. Lanterns at Borobudur 2026: https://rri.co.id/semarang/regional/2461129/puncak-waisak-2570-be-ribuan-lampion-menerangi-langit-candi-borobudur
 20. Route of the walk in 2025: https://sonobudoyo.jogjaprov.go.id/en/tulisan/read/lampah-budaya-mubeng-beteng
+21. Dates of 2028, a prediction: https://thehoneycombers.com/bali/public-holidays-in-bali-indonesia/
+22. Ramadan market of Jogokariyan 2026: https://www.metrotvnews.com/read/bmRCYygx-kampung-ramadan-jogokariyan-yogyakarta-sediakan-3800-porsi-menu-berbuka-setiap-hari
+23. Its first day: https://kumparan.com/kumparannews/meriahnya-hari-pertama-kampoeng-ramadha-jogokariyan-yogya-26r6zbzsT6Y
+24. Sekaten 2026: https://www.detik.com/jogja/budaya/d-8624664/sekaten-keraton-jogja-mulai-hari-ini
+25. Archery in the palace, 2012: https://balairungpress.com/2012/06/potret-story-helatan-tradisi-jemparingan/
+26. Masses of Palm Sunday 2025: https://tirto.id/jadwal-lokasi-misa-minggu-palma-yogyakarta-2025-hame
+27. Hours of Ramadan markets: https://www.metrotvnews.com/read/b3JC5ydv-pasar-ramadan-di-yogyakarta-diingatkan-tak-ganggu-lalu-lintas
+28. Places of the two gamelans: https://www.detik.com/jogja/budaya/d-6953834/jelang-maulid-nabi-begini-suasana-masjid-gedhe-kauman-jogja
+29. Food at Sekaten: https://www.nu.or.id/warta/gamelan-sekaten-sarana-penyebaran-agama-islam-sunan-kalijaga-ToOEH
+30. Posture and dress of the archers: https://www.inews.id/regional/yogya/uniknya-permainan-jemparingan-mataram-wajib-berpakaian-jawa-dengan-duduk-bersila
+31. Target and distance: https://www.pressreader.com/hong-kong/china-daily/20160817/282510067968895

@@ -27,7 +27,7 @@ import { aturan } from '../ringan/bake/searah.mjs';
 import { haluskanPasir } from '../ringan/bake/tengara.mjs';
 import { YOGYA_MAPS } from '../src/data/yogya-maps.js';
 import * as HIAS from '../ringan/src/hias.js';
-import { BATAS, berikut, hariDari, hariIni, RAYA, raya, rayaPada, saatHari, teksHari, tutupJalan } from '../ringan/src/kalender.js';
+import { BATAS, berikut, hariDari, hariIni, RAYA, raya, rayaPada, saatHari, taksiran, teksHari, tutupJalan } from '../ringan/src/kalender.js';
 
 const bus = (o = {}) => ({ jenis: 'bus', ref: '1A', nama: 'Uji 1A', warna: '#e63946', dari: 'A', ke: 'C', jeda: 10, jam: 'Mo-Su 05:30-20:30', p: [0, 0, 1000, 0, 1000, 800, 2000, 800], h: [['A', 0], ['B', 900], ['C', 2700]], ...o });
 
@@ -328,6 +328,13 @@ test('celebrations fall on their days, and hours after midnight belong to the ev
   const L = [raya('natal'), raya('wayang')], q = tutupJalan(L); assert.ok(q.test('Jalan Malioboro') && !q.test('Jalan Solo')); assert.equal(tutupJalan([raya('natal')]), null);
 });
 
+test('weekly scenes, palace archery and Sekaten fall on their days, and dates without a decree are marked', () => {
+  const ada = (id, t, jam) => rayaPada(hariDari(t), jam, 'kota').some(r => r.id === id); assert.ok(ada('jumatan', '2026-12-25', 11.7) && !ada('jumatan', '2026-12-26', 11.7)); assert.ok(ada('misa', '2026-12-27', 8.3) && !ada('misa', '2026-12-28', 8.3));
+  assert.ok(ada('jemparingan', '2026-05-12', 16), 'Selasa Wage'); assert.equal(berikut(raya('jemparingan'), hariDari('2026-05-13')), hariDari('2026-05-12') + 35); assert.ok(ada('sekaten', '2026-08-24', 20.4) && !ada('sekaten', '2026-08-26', 20.4)); assert.ok(ada('ramadan', '2026-02-18', 17) && !ada('ramadan', '2026-03-20', 17));
+  assert.ok(taksiran(raya('takbiran'), hariDari('2028-02-25')) && !taksiran(raya('takbiran'), hariDari('2027-03-09'))); for (const id of ['natal', 'jemparingan', 'pohon']) assert.ok(!taksiran(raya(id), hariDari('2028-12-24')), id);
+  for (const r of RAYA) if (r.pada?.some(p => [p].flat()[0].length > 5)) for (const y of [2026, 2027, 2028]) assert.ok(r.pada.some(p => [p].flat()[0].startsWith(`${y}`)), `${r.id} has no date in ${y}`);
+});
+
 test('every celebration has a scene, its words and closed streets that exist', { skip: !fs.existsSync(new URL('kota/peta.json.gz', PETA)) && 'not baked; run npm run bake' }, async () => {
   globalThis.localStorage ??= { getItem: () => null, setItem() {} }; globalThis.document ??= { createElement: () => ({ getContext: () => null }) }; const { ADEGAN, GEREJA, JALUR, rute } = await import('../ringan/src/perayaan.js'), { KATA } = await import('../ringan/src/bahasa.js'), P = JSON.parse(baca('kota', 'peta.json.gz')), L = new Lalin(P), nama = [...new Set(L.nama.filter(Boolean))];
   assert.deepEqual(Object.keys(ADEGAN).sort(), RAYA.map(r => r.id).sort()); for (const r of RAYA) for (const b of ['en', 'id']) assert.ok(KATA[b][`r-${r.id}`] && KATA[b][`r-${r.id}I`], `${b}: ${r.id}`);
@@ -338,4 +345,21 @@ test('every celebration has a scene, its words and closed streets that exist', {
 
 test('the models of the celebrations are sound and light enough', () => {
   for (const [k, f] of Object.entries(HIAS)) { const h = f(), { P: p, I } = h.larik(); assert.ok(I.length / 3 <= 7500, `${k}: ${I.length / 3} triangles`); assert.ok(p.length / 4 < 65536, k); for (let i = 0; i < h.P.length; i++) assert.ok(h.P[i].every(v => Number.isFinite(v) && Math.abs(v) < 32.7) && h.N[i].every(Number.isFinite), `${k}: point ${i}`); }
+});
+
+test('people on their way to a mosque or church find streets to its door', { skip: !fs.existsSync(new URL('kota/peta.json.gz', PETA)) && 'not baked; run npm run bake' }, async () => {
+  globalThis.localStorage ??= { getItem: () => null, setItem() {} }; globalThis.document ??= { createElement: () => ({ getContext: () => null }) }; const { GEREJA, jalanKe, MASJID } = await import('../ringan/src/perayaan.js'), L = new Lalin(JSON.parse(baca('kota', 'peta.json.gz')));
+  for (const [x, z] of [...MASJID, ...GEREJA.map(g => g[3][0])]) { const W = jalanKe(L, x, z); assert.ok(W.length, `no street to ${x}, ${z}`); for (const J of W) { const q = J.titik(J.L, []); assert.ok(Math.hypot(q[0] - x, q[1] - z) < 0.5 && J.L > 25 && J.L < 900, `${x}, ${z}: ${J.L} m`); } }
+});
+
+test('a plant drawn from fewer leaves keeps its core and only leaves out sprays', async () => {
+  const { indeksTingkat, undi } = await import('../ringan/src/hutan.js'); for (const v of [[1, 2, 3], [0.4, -7, 0.2]]) { const u = undi(...v); assert.ok(u >= 0 && u < 1); }
+  const n = 300, index = Uint16Array.from({ length: n * 3 }, (_, i) => i), look = new Uint8Array(n * 3 * 8); for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) look.set([t % 3 ? 22 : 14, t * 7 % 256, t * 13 % 256, t % 256], (t * 3 + k) * 8 + 4);
+  const kunci = I => new Set(Array.from({ length: (I?.length || 0) / 3 }, (_, t) => I[t * 3])), [semua, kosong] = indeksTingkat(index, look, 0); assert.ok(semua === index && kosong === null, 'near the camera nothing is left out'); let lama = 201;
+  for (const d of [190, 270, 419]) { const [inti, helai] = indeksTingkat(index, look, d), H = kunci(helai); assert.equal(inti.length, n, 'the whole core stays'); for (const v of kunci(inti)) assert.equal(look[v * 8 + 4], 14); assert.ok(H.size < lama, `${d} m: ${H.size} sprays`); lama = H.size; }
+});
+
+test('wide streets are lit more brightly than lanes, never above one', async () => {
+  const { terangJalan } = await import('../ringan/src/lampu.js'); assert.ok(terangJalan(2) > 0.2 && terangJalan(3) < terangJalan(6) && terangJalan(6) < terangJalan(9)); assert.equal(terangJalan(30), 1);
+  const { petaLampu } = await import('../ringan/src/lampu.js'), t = petaLampu({ E: [{ w: 7, P: [0, 52, 400, 52] }] }, [0, 0, 400, 104], [[100, 20, 24]]).image, nilai = (x, z, k = 0) => t.data[(Math.floor(z / 8) * t.width + Math.floor(x / 8)) * 2 + k]; assert.ok(nilai(200, 52) > 150 && nilai(200, 60) < nilai(200, 52) && nilai(200, 100) === 0, 'light stays near the street'); assert.ok(nilai(100, 20, 1) > 200 && nilai(200, 20, 1) === 0, 'a floodlight reaches its sight only');
 });

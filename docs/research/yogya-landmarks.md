@@ -90,6 +90,7 @@ Photographs were used for proportions only. None is copied into the repository o
 | Kraton court ground | way 542298637 | `VERIFIED` | - | Sand `OBSERVED` | Some courts may be paved or planted |
 | Sasana Hinggil Dwi Abad | w338498648 | `VERIFIED` | 14 m `INFERRED` from source 4 | Steep joglo roof, white walls `OBSERVED` | Footprint match `INFERRED` from position |
 | Masjid Gedhe Kauman | w611384911, w1086011409 | `VERIFIED` | 20 m `INFERRED` | Three red roofs behind an open porch `OBSERVED` | Height |
+| Pagongan Lor and Kidul | w611384687, w611384677 | `VERIFIED` | 6.4 m `INFERRED` | Two pavilions beside the yard hold the gamelans of Sekaten `VERIFIED`. Open on pillars under a limasan roof: `INFERRED` from that use | Height, roof, pillars |
 | Gate of Masjid Gedhe | w611384681 | `VERIFIED` | 8.2 m `INFERRED` | Semicircular gable, wings and clock `OBSERVED` | Lettering |
 | Gedung Agung | w285163525 | `VERIFIED` | 11 m `INFERRED` | `OBSERVED` | Rear and sides `UNKNOWN` |
 | Gedung Senisono | w285163521 | `VERIFIED` | `INFERRED` | `UNKNOWN`, generic Indies elevation | All |
