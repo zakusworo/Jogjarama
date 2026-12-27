@@ -1,6 +1,6 @@
 # Gallery
 
-The pictures were taken in Jogjarama on 25 and 26 December 2026. In most of them the controls are hidden and the hour is set to the morning. Outlines are real; most heights and many details are estimates. What each building is based on is in [research/yogya-landmarks.md](research/yogya-landmarks.md) and [research/diy-landmarks.md](research/diy-landmarks.md).
+The pictures were taken in Jogjarama between 25 and 27 December 2026. In most of them the controls are hidden and the hour is set to the morning. Outlines are real; most heights and many details are estimates. What each building is based on is in [research/yogya-landmarks.md](research/yogya-landmarks.md) and [research/diy-landmarks.md](research/diy-landmarks.md).
 
 ## City
 
@@ -25,7 +25,7 @@ The pictures were taken in Jogjarama on 25 and 26 December 2026. In most of them
 
 | | |
 |---|---|
-| ![Horse cart, becak, motorcycles and walkers on Malioboro](screenshots/ringan/street-life.jpg)<br>Malioboro at nine in the morning | ![Motorcycles with one and two riders beside a cyclist and walkers](screenshots/ringan/motorcycles.jpg)<br>Motorcycles near Titik Nol |
+| ![Horse cart, becak, motorcycles and walkers on Malioboro](screenshots/ringan/street-life.jpg)<br>Malioboro at nine in the morning | ![Motorcycles with one to three people wait beside a white sedan](screenshots/ringan/motorcycles.jpg)<br>Waiting at the lights near Tugu |
 
 ## Province
 

@@ -42,7 +42,18 @@ Four kinds of motorcycle carry one, two or three people, and some are online mot
 
 | | |
 |---|---|
-| ![Horse cart, becak, motorcycles and walkers on Malioboro](docs/screenshots/ringan/street-life.jpg)<br>Malioboro at nine in the morning | ![Motorcycles with one and two riders beside a cyclist and walkers](docs/screenshots/ringan/motorcycles.jpg)<br>Motorcycles near Titik Nol |
+| ![Horse cart, becak, motorcycles and walkers on Malioboro](docs/screenshots/ringan/street-life.jpg)<br>Malioboro at nine in the morning | ![Motorcycles with one to three people wait beside a white sedan](docs/screenshots/ringan/motorcycles.jpg)<br>Waiting at the lights near Tugu |
+
+### Lean in on the buildings and cars
+
+Houses have eaves, ridge caps, window hoods and sometimes a porch. Shops and offices have balconies, sun shades and pilasters that throw real shadows, and their windows sit inside the wall. Six types of car drive and park in the city: MPV, SUV, hatchback, large van, sedan and pickup, with spoked wheels, lamps and glass that reflects the sky. They are not models of a make.
+
+The outlines of the buildings are real, but these details are not: each building gets its style from its number, not from a survey.
+
+| | |
+|---|---|
+| ![Shop fronts with a balcony, awnings and a red sedan on Malioboro](docs/screenshots/ringan/shopfronts.jpg)<br>Shop fronts on Malioboro | ![Tiled roofs with ridge caps and edge boards, and round water tanks](docs/screenshots/ringan/roofs.jpg)<br>Roofs in a kampung |
+| ![A dark van and a white SUV near Tugu](docs/screenshots/ringan/cars.jpg)<br>A van and an SUV near Tugu | ![A red pickup passes a house with a porch](docs/screenshots/ringan/pickup.jpg)<br>A pickup and a house with a porch |
 
 ### Watch the aircraft
 
@@ -125,7 +136,7 @@ People on the street have no homes or jobs, buildings have no interiors, and the
 
 ## How it works
 
-Node builds every mesh once and writes compressed tiles. The page loads the tiles near the view, hands them to the graphics card and draws them with about ten small shaders, so most of the work is done before you open it. [docs/ringan.md](docs/ringan.md) explains the engine.
+Node builds every mesh once and writes compressed tiles. The page loads the tiles near the view, hands them to the graphics card and draws them with about ten small shaders, so most of the work is done before you open it. Parts on walls and roofs, such as eaves and balconies, are stored as boxes of 24 bytes and fetched only around the camera. Drawing uses three.js 0.188. [docs/ringan.md](docs/ringan.md) explains the engine.
 
 Measured on a laptop with AMD Vega 8 graphics, in Chrome at 1280 x 800 from a local server, with Now open beside the map (26 December 2026):
 
@@ -136,6 +147,8 @@ Measured on a laptop with AMD Vega 8 graphics, in Chrome at 1280 x 800 from a lo
 | Frame rate at the opening view | 60 fps | 54 fps | 60 fps | 60 fps |
 
 The first 40 seconds of a robot battle averaged 44 fps at 1366 x 768 on the same laptop; one frame in twenty took 33 ms or longer. When the laptop is hot from other work, Prambanan falls to about 40 fps.
+
+These figures are from before the buildings and cars got more detail on 27 December 2026. Since then ten fixed views of the city, without the miniature lens, take 8.5 to 10.8 ms of graphics time per frame, against 8.7 to 10.1 ms before. Close to the ground it is 10 to 14 ms, and up to 17 ms in the heaviest view on a warm laptop; 60 fps allows 16.7 ms.
 
 ## Work on it
 
