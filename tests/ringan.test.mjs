@@ -21,6 +21,7 @@ import { NAMA_LAGA } from '../ringan/bake/musik.mjs';
 import { KEDATANGAN, pilihTiba, TIBA } from '../ringan/src/kedatangan.js';
 import { KUNCI, MENDARAT, PANJANG, POSE } from '../ringan/src/gabung.js';
 import { JENIS, pack } from '../ringan/bake/jala.mjs';
+import { Kasar, kelasBagian, urutBagian } from '../ringan/bake/kasar.mjs';
 import { Kotakan, rinciDinding } from '../ringan/bake/rincian.mjs';
 import { ruteBus } from '../ringan/bake/rute-bus.mjs';
 import { aturan } from '../ringan/bake/searah.mjs';
@@ -362,4 +363,44 @@ test('a plant drawn from fewer leaves keeps its core and only leaves out sprays'
 test('wide streets are lit more brightly than lanes, never above one', async () => {
   const { terangJalan } = await import('../ringan/src/lampu.js'); assert.ok(terangJalan(2) > 0.2 && terangJalan(3) < terangJalan(6) && terangJalan(6) < terangJalan(9)); assert.equal(terangJalan(30), 1);
   const { petaLampu } = await import('../ringan/src/lampu.js'), t = petaLampu({ E: [{ w: 7, P: [0, 52, 400, 52] }] }, [0, 0, 400, 104], [[100, 20, 24]]).image, nilai = (x, z, k = 0) => t.data[(Math.floor(z / 8) * t.width + Math.floor(x / 8)) * 2 + k]; assert.ok(nilai(200, 52) > 150 && nilai(200, 60) < nilai(200, 52) && nilai(200, 100) === 0, 'light stays near the street'); assert.ok(nilai(100, 20, 1) > 200 && nilai(200, 20, 1) === 0, 'a floodlight reaches its sight only');
+});
+
+test('an ordinary building seen from afar is one record of 24 bytes that keeps its place, size and colours', () => {
+  const K = new Kasar(1000, -2000); K.tambah({ x: 1012.5, z: -2100.25, ux: 0, uz: 1, L: 6, W: 4, h: 7.2, naik: 2.4, R: 3, dinding: [200, 190, 180], atap: [150, 70, 50], jenis: 1, jenisAtap: 4, seed: 777 }); K.tambah({ x: 1000, z: -2000, ux: 1, uz: 0, L: 5, W: 5, h: 400, dinding: [1, 2, 3], atap: [4, 5, 6], jenis: 3, jenisAtap: 6, seed: 5 });
+  const { n, data } = K.selesai(), v = new DataView(data.buffer); assert.equal(n, 2); assert.equal(data.length, 48); assert.ok(Math.abs(v.getInt16(0, true) / 50 - 12.5) < 0.02 && Math.abs(v.getInt16(2, true) / 50 + 100.25) < 0.02); assert.ok(Math.abs(v.getInt16(4, true) / 32767 * Math.PI - Math.PI / 2) < 1e-3);
+  assert.deepEqual([v.getUint16(6, true), v.getUint16(8, true), v.getUint16(10, true)], [720, 600, 400]); assert.equal(data[12], 48); assert.equal(data[13], 128, 'the ridge is half as long as the roof'); assert.deepEqual([...data.slice(16, 24)], [200, 190, 180, 1, 150, 70, 50, 4]); assert.equal(v.getUint16(30, true), 40000, 'tall buildings do not wrap around'); assert.deepEqual([...data], [...K.selesai().data], 'same input, same bytes');
+});
+
+test('small parts of a landmark are sorted to the end of its index, and no triangle is lost', () => {
+  assert.equal(kelasBagian(10, 8, 6), 2); assert.equal(kelasBagian(3, 0.5, 0.5), 1); assert.equal(kelasBagian(1, 1, 1), 0); assert.equal(kelasBagian(20, 0.1, 0.1), 0, 'a long thin bar cannot be seen from afar');
+  const segi = (o, l) => [[o, 0, 0], [o + l, 0, 0], [o, l, 0]], P = [...segi(0, 50), ...segi(1000, 1000), ...segi(5000, 300)], vb = new Int16Array(9 * 4 * 2); P.forEach((q, i) => vb.set(q, i * 4)); const I = Uint16Array.from({ length: 9 }, (_, i) => i), c = urutBagian({ n: 9, ni: 9, scale: 0.01, vb: new Uint8Array(vb.buffer), ib: new Uint8Array(I.buffer) }), J = [...new Uint16Array(c.ib.buffer)];
+  assert.deepEqual(c.r, [3, 6]); assert.deepEqual(J.slice(0, 3), [3, 4, 5]); assert.deepEqual(J.slice(3, 6), [6, 7, 8]); assert.deepEqual([...J].sort((a, b) => a - b), [...I]);
+});
+
+test('a tile turns coarse by the size of a metre on the screen, in both projections, and does not flicker at the limit', async () => {
+  const { rapatan, tingkatJauh } = await import('../ringan/src/mesin.js'), T = 900, F = 40; /* the parallel view stands k times farther away with a lens k times narrower; distances are divided by k */ const k = 12, sempit = 2 * Math.atan(Math.tan(F * Math.PI / 360) / k) * 180 / Math.PI;
+  for (const d of [200, 900, 1500, 4000]) assert.ok(Math.abs(rapatan(T, F, 1) / d - rapatan(T, sempit, k) / d) < 1e-6 * rapatan(T, F, 1), `${d} m`); assert.ok(rapatan(1800, F) === 2 * rapatan(900, F), 'a denser screen keeps the full meshes longer');
+  assert.deepEqual([3, 1.1, 1, 0.4].map(p => tingkatJauh(p)), [0, 0, 1, 2]); for (const [lama, p] of [[0, 1.06], [1, 1.27], [2, 0.59]]) assert.equal(tingkatJauh(p, lama), lama, `${p} px stays at level ${lama}`); assert.equal(tingkatJauh(1.3, 1), 0); assert.equal(tingkatJauh(0.62, 2), 1);
+  let lama = 0, ganti = 0; for (let i = 0; i < 400; i++) { const e = tingkatJauh(1.15 + Math.sin(i) * 0.08, lama); ganti += e !== lama; lama = e; } assert.ok(ganti <= 1, `${ganti} changes around the limit`);
+});
+
+test('the records of a baked tile are complete and its index says where the large parts end', { skip: !fs.existsSync(new URL('kota/peta.json.gz', PETA)) && 'not baked; run npm run bake' }, () => {
+  let jumlah = 0, bagian = 0; for (const m of ['merapi', 'kota']) for (const f of fs.readdirSync(new URL(`${m}/`, PETA)).filter(f => f.startsWith('t_')).slice(0, 60)) { const q = buka(Uint8Array.from(baca(m, f)).buffer); if (!q.kasar) continue; const [n, b] = q.kasar, [, , len] = q.buf(b); assert.equal(len, n * 24, f); jumlah += n; for (const c of [...q.l.bangunan || [], ...q.l.tengara || []]) if (c.r !== undefined) { bagian++; assert.ok([].concat(c.r).every((v, i, R) => v % 3 === 0 && v >= (R[i - 1] || 0) && v <= c.i), f); } }
+  assert.ok(jumlah > 500 && bagian > 20, `${jumlah} records, ${bagian} sorted chunks`);
+});
+
+test('wheels of close vehicles hang on their axles and turn about them', async () => {
+  const { Halus, POROS } = await import('../ringan/src/halus.js'), periksa = (nama, B) => { assert.ok(B.poros.length >= 2 && B.poros.length <= POROS, `${nama}: ${B.poros.length} axles`); const ada = new Set(); B.B.forEach((b, i) => { if (b < 100) return; const [x, y, r] = B.poros[b - 100]; ada.add(b); assert.ok(Math.hypot(B.P[i][0] - x, B.P[i][1] - y) < r + 0.02, `${nama}: a point outside its wheel`); }); assert.equal(ada.size, B.poros.length, nama); for (const [, y, r] of B.poros) assert.ok(Math.abs(y - r) < 0.03, `${nama}: a wheel off the road`); };
+  for (const k of Object.keys(TIPE)) periksa(k, mobil(k, 2)); for (const [k, f] of Object.entries(MOTOR)) periksa(k, f(7)); for (const [k, [f]] of Object.entries(WAHANA)) periksa(k, f());
+  for (const B of [orang(0), pesepeda(0)]) assert.ok(B.B.every(b => b < 100), 'joints of people are left alone'); const A = new Halus().roda(1, 0.3, 0, 0.3, 0.1), C = new Halus().roda(0, 0.4, 0, 0.4, 0.1).tempel(A, 2, 0, 0); assert.deepEqual(C.poros, [[0, 0.4, 0.4], [3, 0.3, 0.3]]); assert.deepEqual([...new Set(C.B)], [100, 101]);
+});
+
+test('the detail level drops when frames are slow, rises when they are fast, and does not swing', async () => {
+  const { Mutu, MUTU, URUTAN } = await import('../ringan/src/mutu.js'), jalan = (m, ms, detik) => { let n = 0; for (let t = 0; t < detik * 1000; t += ms) n += m.catat(ms); return n; };
+  const m = new Mutu(); assert.equal(m.nama, 'tinggi'); jalan(m, 25, 4); assert.equal(m.nama, 'tinggi', 'nothing changes in the first five seconds'); jalan(m, 25, 4); assert.equal(m.nama, 'sedang'); jalan(m, 25, 4.5); assert.equal(m.nama, 'sedang', 'at least five seconds between two changes'); jalan(m, 25, 20); assert.equal(m.nama, 'rendah'); assert.equal(jalan(m, 60, 30), 0, 'there is nothing below low');
+  jalan(m, 8, 5); assert.equal(m.nama, 'rendah'); jalan(m, 8, 3); assert.equal(m.nama, 'sedang'); jalan(m, 8, 30); assert.equal(m.nama, 'tinggi');
+  const s = new Mutu(); jalan(s, 16.7, 12); jalan(s, 24, 6); assert.equal(s.nama, 'sedang'); jalan(s, 16.7, 20); assert.equal(s.nama, 'tinggi', 'a 60 Hz screen can go up again'); assert.equal(jalan(new Mutu(), 17, 60), 0);
+  const g = new Mutu(); jalan(g, 16.7, 10); let ganti = 0; for (let t = 0; t < 600000;) { const ms = g.nama === 'tinggi' ? 22 : 16.7; ganti += g.catat(ms); t += ms; } assert.ok(ganti <= 14, `${ganti} changes in ten minutes on a device that can only just not hold the high level`);
+  const p = new Mutu('sedang'); assert.equal(jalan(p, 60, 60), 0); assert.equal(p.nama, 'sedang', 'a chosen level stays'); const h = new Mutu(); jalan(h, 16, 6); assert.equal(h.catat(9000), false); jalan(h, 16, 1); assert.equal(h.nama, 'tinggi', 'coming back to the tab is not a slow frame'); assert.equal(new Mutu('apa').pilihan, 'otomatis');
+  for (const k of ['rinci', 'kecil', 'pohon']) assert.ok(URUTAN.every((n, i) => !i || MUTU[n][k] > MUTU[URUTAN[i - 1]][k]), k); assert.deepEqual(MUTU.tinggi, { kasar: 1, rinci: 1, kecil: 1, pohon: 520 }, 'high is the full picture');
 });

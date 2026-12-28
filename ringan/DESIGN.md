@@ -64,6 +64,10 @@ The seven invented attacks are chosen by picture, because their names say little
 - Every list has an empty state that names the cause and the next step.
 - Keys: `1` to `7` pages, `/` search, `Space` pause, `L` live, `M` transport, `P` places, `H` help, `O` projection, `C` drawing style, `K` miniature look, `I` inspect, `B` names, `V` wind, `N` sound, `U` hide the interface, `Esc` close.
 
+## Detail
+
+View offers Auto, Low, Balanced and High as one row of choices, with a line below that names the level in use on Auto. A change of level is never announced over the map.
+
 ## Miniature look
 
 The map can look like a photo of a scale model: sharp where you look, soft in front and behind, with discs of light at night. The focus follows the pointer, stays on a place after a click, and rides along with a followed vehicle. Interface text is never blurred.

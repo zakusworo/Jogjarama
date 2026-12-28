@@ -14,7 +14,9 @@ The JakSim engine read map data in the browser, built every mesh there, compiled
 | Shaders | About ten small programs. Windows, roof tiles, shop signs and lane lines are drawn by the shader, not by pictures. Uneven surfaces read their noise from one small table of 256 x 256 values. |
 | Drawing | One pass at the resolution of the screen with four-sample smoothing. The miniature lens is an optional step after it. |
 | Shadows | One map that is redrawn only when the view, the sun or the tiles change. |
-| Far tiles | Beyond 1.5 km a simpler shader is used, because a window is then smaller than a pixel. The meshes stay the same. |
+| Far buildings | Once a metre is about one pixel, an ordinary building is drawn from one record of 24 bytes as a box with its roof, ten triangles, instead of its mesh. Tall and irregular ones keep the mesh, and small parts of landmarks are left out. The step is chosen by size on the screen, so it also holds in the parallel view, and it has two limits so that a tile does not flicker between them. A damaged city uses the full meshes. |
+| Far trees | All far plants of a tile are one draw call. Their kind is a byte of the record. |
+| Far shader | Beyond 1.5 km a simpler shader is used, because a window is then smaller than a pixel. |
 
 ## What it can show
 
@@ -23,9 +25,9 @@ The JakSim engine read map data in the browser, built every mesh there, compiled
 | Transport | Timetable monitor, follow and ride along, boards of stops, junction cameras, flights at the airport |
 | Street | Motorcycles with one to three people, bicycles, becak and horse carts; people who walk, jog, stand and cross |
 | Day | Clock on a ribbon of departures, a whole day in two and a half minutes, eight kinds of day (working day, Friday, Sunday, Saturday night, car-free Malioboro, Ramadan, Lebaran, match day), Javanese five-day week |
-| Weather | Clear, cloudy, rain and thunderstorm, or automatic by season and hour; wind lines, cloud shadows, moon and stars |
+| Weather | Clear, cloudy, rain and thunderstorm, or automatic by season and hour; wind lines, moon and stars; clouds whose shadows cross the city; puddles in the rain |
 | Disasters | Four earthquakes, Merapi, two whirlwinds, three meteors, two nuclear explosions, and seven invented attacks |
-| View | Miniature lens, perspective or parallel projection, natural or inked drawing, names, an inspector for buildings, vehicles and walkers, day and night colours, sound, English and Indonesian |
+| View | Miniature lens, perspective or parallel projection, natural or inked drawing, level of detail, names, an inspector for buildings, vehicles and walkers, day and night colours, sound, English and Indonesian |
 
 Damage is kept in one texture over the map, one cell for about 2.8 m. A cell holds collapse, burning, fallen plants, power cut and a six-bit code of the building, so a house never takes over the damage of its neighbour. The shader reads it and sinks, tilts, burns or removes the building; no mesh is built again. Streets in a crater are cut, vehicles turn around, and people run. The movement of the attackers is in `src/disaster/` and is driven through a small adapter; the tripods have their own.
 
@@ -105,7 +107,8 @@ Loops are fetched when first heard and dropped after 30 s of silence, because on
 | `ringan/bake/panggang.mjs` | Bakes one map: ground, streets, railway, buildings, trees, road graph, routes |
 | `ringan/bake/tengara.mjs` | Runs the landmark builders in Node and collects their triangles |
 | `ringan/bake/bentuk-kota.mjs`, `jala.mjs` | Shapes of ordinary buildings and streets; mesh writer and file format |
-| `ringan/bake/rincian.mjs` | Parts that stick out of walls and roofs, stored as boxes |
+| `ringan/bake/rincian.mjs` | Parts that stick out of walls and roofs, stored as boxes; garden walls |
+| `ringan/bake/kasar.mjs` | Far shape of ordinary buildings; sorts the parts of landmarks by size |
 | `ringan/bake/pohon.mjs`, `perabot.mjs`, `kendaraan.mjs` | Trees; street furniture (signals, arrows, one-way signs, power lines, parked vehicles); the truck and the distant parked motorcycle of JakSim and the distant parked cars, in the format of this engine |
 | `ringan/bake/bandara.mjs` | Ground of the airport from its mapped lines, and the ways of the aircraft |
 | `ringan/bake/normal.mjs` | Smooth normals for the round parts of landmarks |
@@ -123,6 +126,8 @@ Loops are fetched when first heard and dropped after 30 s of silence, because on
 | `ringan/src/antarmuka.js`, `gaya.css`, `unsur.js` | Pages, panel and view buttons; styles; small building blocks. Read `ringan/DESIGN.md` first |
 | `ringan/src/pita.js`, `rel.js`, `ringkasan.js` | Header and day chart; the axis in Places; the Now page |
 | `ringan/src/hutan.js` | Chooses the trees of a view one by one and draws them near to far |
+| `ringan/src/mutu.js` | Level of detail, chosen by hand or by the speed of the device |
+| `ringan/uji/ukur.mjs` | Measures and photographs builds side by side |
 | `ringan/src/lampu.js` | Map of the street lamps and floodlights at night |
 | `ringan/src/lensa.js`, `model.js` | Miniature lens; models of the attackers |
 | `ringan/blender/` | Blender scripts for the models |
@@ -141,7 +146,7 @@ Loops are fetched when first heard and dropped after 30 s of silence, because on
 | `ringan/bake/suara.mjs` | Renders the synthesised loops into `ringan/public/audio/jogja/` (needs ffmpeg; run it only after a change) |
 | `ringan/src/bahasa.js` | All words, in English and Indonesian |
 
-The files in `ringan/public/peta/` are generated and not in the repository (184 MB for all 13 maps, 30 MB of it wall parts of the city).
+The files in `ringan/public/peta/` are generated and not in the repository (199 MB for all 13 maps, 36 MB of it wall parts of the city).
 
 ## Celebrations
 
@@ -197,21 +202,31 @@ node ringan/bake/searah.mjs                            # reads the raw map tiles
 ## Buildings, trees and vehicles
 
 - **Fronts:** offices use one of five patterns (curtain wall, ribbon windows, pilasters and others) and shops one of four, chosen by the building's number. Awnings, blade signs, air conditioners, stair houses and tanks are real triangles and are drawn up to 1 km away. Windows are recessed: the shader shifts the pane against the wall by the direction of view and shades the sides of the opening. Open shops have depth in the same way.
-- **Parts on walls and roofs:** eaves, ridge caps, window hoods, sills, balconies, pilasters, sun shades and porches (`ringan/bake/rincian.mjs`). Each part is a box stored as one record of 24 bytes, and the shader makes its corners. They lie in files of their own (`r_*.bin.gz`), are fetched for the tiles around the camera only, and are drawn up to 430 m, small ones up to 95 m. Their places follow the window pattern of the shader, so a change to that pattern in `bahan.js` must be made in `rincian.mjs` too. Some low houses get a roof with two pitches after the joglo. All of this is invented, not surveyed.
+- **Parts on walls and roofs:** eaves, ridge caps, window hoods, sills, balconies, pilasters, sun shades, porches, drainpipes, and garden walls with a gate where a house stands back from its lane (`ringan/bake/rincian.mjs`). Each part is a box stored as one record of 24 bytes, and the shader makes its corners. They lie in files of their own (`r_*.bin.gz`), are fetched for the tiles around the camera only, and are drawn up to 430 m, small ones up to 95 m. Their places follow the window pattern of the shader, so a change to that pattern in `bahan.js` must be made in `rincian.mjs` too. Some low houses get a roof with two pitches after the joglo. All of this is invented, not surveyed.
 - **Parts on landmarks:** the builders add window frames, sills, glazing bars, louvres, ridge caps and tile edges through `src/world/landmarks/yogya/rinci.js`. They use the same records and the same distances. `B.pane` and `B.arch` with a glass colour, and `B.hip`, `B.gable` and `B.frustum`, add theirs without being asked; other parts come from `B.R`.
 - **Trees:** the common kinds have crowns of uneven clumps. Cards on the clumps carry leaves that the shader cuts out. From 110 m on they leave one by one, and far away a tree is a simple ball with smooth shading, on a stem if its crown starts high. `hutan.js` tests each plant against the view and sorts them from near to far, so a crown hides what stands behind it before that is shaded. The solid core of a crown and its loose leaves are drawn apart, because only the leaves need the costly test for holes.
 - **Round parts:** columns, domes, bells and statues of the landmarks get smooth normals while baking. How far an edge may turn before it stays sharp depends on the width of the face, so walls and roofs keep their edges.
 - **Vehicles:** close to the camera detailed models are drawn, beyond that simple ones. Six kinds of car are built by `ringan/src/mobil.js` when the page opens, in two levels of detail; the change is at about 62 m. They are generic types, not models of a make. The truck comes from JakSim (`kendaraan.bin.gz`, made by `npm run bake`). Motorcycles, bicycles, becak, horse carts, buses and trains were built for this engine. A vehicle keeps its model and paint.
+- **Wheels** of the detailed models turn by the distance the vehicle has covered. What is built inside `putar()` or `roda()` of `halus.js` hangs on an axle; the distant models and the truck have fixed wheels.
+- **Surfaces:** the shaders add streaks under sills, damp at the foot of walls, tiles that differ a little from each other, patches and wheel tracks on asphalt. Each of these fades out before it would be smaller than a pixel. None is surveyed.
 - **Signals:** poles stand at the stop line on the left, and the lit lamp is the one the traffic obeys.
 - **Light:** the sun has its true place for the date and hour. In December it stands south of the city at noon, so a view from the south-east in the morning shows few shadows; turn the map or change the hour to see the relief.
+- **Sky:** one layer of cloud at 1400 m, and a thin veil. The same field throws the shadows on the ground, shifted along the light. Haze is bluer when thin and warmer towards the sun. Every shader ends in `akhir()`, which holds the haze; light from below is `uGndP`, worked out once a frame.
 - **Night:** `lampu.js` works out one brightness for every 8 m of the map from the width of the streets, and the shaders light the ground and the walls that face a street with it. Sights of the city and the temple of Prambanan get a floodlight. No lamp was surveyed.
 - **Hidden surfaces:** within 400 m the buildings are first drawn into the depth buffer alone, so a wall behind another one costs no shading.
+
+## Level of detail
+
+View has a control with Auto, Low, Balanced and High. The levels change distances only: from where buildings are drawn as records, and how far small parts and leaves reach. The resolution never changes, and High is the full picture. Auto starts at High. It goes down when frames take more than 19 ms for 2 seconds, and up when they are fast for 6 seconds, with at least 5 seconds between two changes. A 60 Hz screen never reports less than 16.7 ms, so "fast" also means no slower than this screen can show. If a higher level does not hold, the next try waits twice as long, up to 5 minutes.
+
+Address options for comparisons: `mutu=rendah`, `sedang`, `tinggi` or `otomatis`; `lod=0` draws the full meshes at every distance.
 
 ## Limits
 
 - No interiors. People on the pavement have no homes, jobs or trips.
 - Jets fly at the Glagah map only. Adisutjipto lies outside the city map, so there a turboprop passes over but does not land.
-- The whole city from above is the heaviest view: about 24 ms a frame at 1440 x 900 on the laptop used here (AMD Vega 8). The changes of 27 December 2026 did not help it. Close to the ground they did: Malioboro went from 20.8 to 17.5 ms a frame.
+- The whole city from above is the heaviest view. Time on the graphics chip at 1440 x 900 on the laptop used here (AMD Vega 8), old build against new in one run on 28 December 2026: from above 42.4 to 26.1 ms, oblique 24.9 to 18.2 ms. Close to the ground the new surfaces cost more than they save: Tugu 13.2 to 14.0 ms, Malioboro 14.9 to 16.3 ms, a kampung 13.7 to 14.5 ms, rain 24.4 to 26.4 ms (measured before the last savings). Numbers of two runs can differ by a third, so only the pairs mean something.
+- From above there are more draw calls than before (574 instead of 410), because every tile has records as well as a mesh. The oblique view has fewer (386 instead of 874).
 - The damage shader works per building, so walls do not break into pieces.
 - Large clouds of dust cost time. On the laptop used here (AMD Vega 8, window 1280 x 800, map 1166 x 616) the picture drops to 45 fps after a large meteor and 35 fps in a nuclear explosion; the lens costs about 4 fps of that. Other views measured, by day and night, hold 55 to 60 fps. Measured on 27 December 2026 without the lens, in frames taken in turn: wall parts cost up to 0.5 ms and recessed windows up to 0.7 ms of a frame that takes 10 to 14 ms close to the ground. The Ramadan market, Sekaten, the archery and the walkers to mosque and church cost 0.3 to 0.7 ms each.
 - Merapi and Merbabu are fitted curves at the true place and height, not survey data. On the Merapi map the real terrain is used.
@@ -226,6 +241,14 @@ node ringan/uji/halaman.mjs         # clicks every control in Chrome; needs a se
 node ringan/uji/halaman.mjs URL bencana   # one part only: ringkas, angkutan, tempat, bencana, jenis, tampilan, lensa, suara, laga, akhir, tenang, udara, orang, raya, telepon, ukuran
 ```
 
+To compare two builds, `TANPA_PUBLIK=1 npx vite build -c ringan/vite.config.js ringan` puts the code alone in `.cache/ukur/baru`, and this measures it against a kept copy of an older build, one after the other in the same run:
+
+```bash
+node ringan/uji/ukur.mjs old=.cache/ukur/dasar new=.cache/ukur/baru+ringan/public --sudut=atas,malioboro --foto=/tmp/pictures
+```
+
+Only numbers of one run can be compared. The clock of a laptop's graphics chip changes with battery and heat, and the same view took from 30 to 58 ms.
+
 ## Publishing
 
-`npm run build` leaves the whole site in `dist-ringan/`, about 220 MB, and any static web server can offer it, in a sub-folder too. A first visit to the city loads about 14 MB before the first picture and about 70 MB in all. The workflow `.github/workflows/pages.yml` puts the site on GitHub Pages. It runs only when somebody starts it by hand, and Pages must be set to "GitHub Actions" in the settings of the repository first.
+`npm run build` leaves the whole site in `dist-ringan/`, about 236 MB, and any static web server can offer it, in a sub-folder too. A first visit to the city loads about 14 MB before the first picture and about 70 MB in all. The workflow `.github/workflows/pages.yml` puts the site on GitHub Pages. It runs only when somebody starts it by hand, and Pages must be set to "GitHub Actions" in the settings of the repository first.

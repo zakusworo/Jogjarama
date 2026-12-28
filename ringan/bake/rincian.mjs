@@ -23,7 +23,7 @@ export class Kotakan {
   }
 }
 const terang = (c, k) => c.map(v => Math.max(0, Math.min(255, Math.round(v * k))));
-const LISPLANG = [[222, 216, 202], [94, 66, 48], [72, 54, 42], [205, 198, 182], [122, 84, 56]], BETON = [176, 172, 162], LOGAM = [150, 156, 160], GELAP = [52, 55, 58];
+const LISPLANG = [[222, 216, 202], [94, 66, 48], [72, 54, 42], [205, 198, 182], [122, 84, 56]], BETON = [176, 172, 162], LOGAM = [150, 156, 160], GELAP = [52, 55, 58], PIPA = [[196, 194, 186], [150, 152, 150], [120, 104, 88]], GERBANG = [[44, 47, 50], [58, 74, 62], [96, 66, 44]];
 
 /**
  * Bar on a wall from t0 to t1 along it, y to y + th high, standing out from o to d metres; `turun` lowers its outer edge.
@@ -48,13 +48,15 @@ export function rinciAtapBebas(G, r, out, inn, y, y2, c, s, k) {
 
 /** Everything on the walls. `terbuka(x, z)`: no other building there; `jalan(x, z)`: beside a main street; `gang(x, z, m)`: within m metres of any street. */
 export function rinciDinding(G, r, { h, kind, seed, wall, datar, atap, terbuka, jalan, gang }) {
-  const s = seed & 255, K = kind, H = Math.round(h * 2) / 2, n0 = Math.max(1, Math.floor(H / (K === JENIS.kantor ? 3.7 : 3.3) + 0.45)), fh = H / n0, bay = K === JENIS.kantor ? 1.9 + s % 5 * 0.32 : K === JENIS.ruko ? 3.6 : 2.5 + s % 7 * 0.22, gaya = K === JENIS.kantor ? s % 5 : K === JENIS.ruko ? s % 4 : 9, topi = acak(seed + 313), W1 = terang(wall, 0.93), W2 = terang(wall, 1.06); let u0 = 0, teras = null;
+  const s = seed & 255, K = kind, H = Math.round(h * 2) / 2, n0 = Math.max(1, Math.floor(H / (K === JENIS.kantor ? 3.7 : 3.3) + 0.45)), fh = H / n0, bay = K === JENIS.kantor ? 1.9 + s % 5 * 0.32 : K === JENIS.ruko ? 3.6 : 2.5 + s % 7 * 0.22, gaya = K === JENIS.kantor ? s % 5 : K === JENIS.ruko ? s % 4 : 9, topi = acak(seed + 313), W1 = terang(wall, 0.93), W2 = terang(wall, 1.06); let u0 = 0, teras = null, pagar = null;
   for (let i = 0; i < r.length; i++) {
     const p = r[i], q = r[(i + 1) % r.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), u = u0; u0 += l; if (l < 1.2) continue; const ux = (q[0] - p[0]) / l, uz = (q[1] - p[1]) / l, E = { x: p[0], z: p[1], ux, uz, nx: -uz, nz: ux }, di = (t, d) => [E.x + ux * t + E.nx * d, E.z + uz * t + E.nz * d], bebas = (t, d = 0.9) => terbuka(...di(t, d));
     if (!bebas(l / 2)) continue; const depan = jalan(...di(l / 2, 2)), B = (t0, t1, y, th, d, c = W1, o) => lis(G, E, t0, t1, y, th, d, c, s, o);
     const petak = (x0, x1, f, max = 40) => { let n = 0; for (let c = Math.ceil(u / bay - x0); (c + x1) * bay <= u + l && n < max; c++, n++) { const a = (c + x0) * bay - u, b = (c + x1) * bay - u; if (bebas((a + b) / 2)) f(a, b, c); } };
     if (datar) B(-0.12, l + 0.12, h - 0.2, 0.18, 0.13, W2); /* lip of the parapet */
     if (l < 2.2) continue;
+    if (K !== JENIS.kantor && h > 3 && acak(seed + i * 131) < 0.5) { const t = acak(seed + i * 137) < 0.5 ? 0.12 : l - 0.2; if (bebas(t, 0.3)) B(t, t + 0.08, 0.1, h - 0.35, 0.1, PIPA[seed % 3], { o: 0.02 }); } /* drainpipe beside a corner */
+    if (K === JENIS.rumah && !pagar && l > 5 && h < 9 && acak(seed + i * 151) < 0.55) { const d = [2.6, 3.4][seed >> 3 & 1]; if (gang(...di(l / 2, d + 1.6), 2.5) && [0, 0.25, 0.5, 0.75, 1].every(t => bebas(l * t, d + 0.45) && bebas(l * t, d * 0.55) && !gang(...di(l * t, d + 0.25), 0.1))) pagar = { E, l, d }; }
     const balkon = (y, a, b, d) => { B(a, b, y - 0.08, 0.13, d, BETON); if (s & 8) { B(a, b, y + 0.05, 0.85, d, W2, { o: d - 0.1 }); for (const t of [a, b - 0.1]) B(t, t + 0.1, y + 0.05, 0.85, d - 0.1, W2); } else { B(a, b, y + 0.92, 0.05, d, GELAP, { o: d - 0.05 }); B(a, b, y + 0.45, 0.03, d - 0.01, GELAP, { o: d - 0.04 }); for (let t = 0; t < 5; t++) { const e = a + (b - a - 0.05) * t / 4; B(e, e + 0.05, y + 0.05, 0.88, d, GELAP, { o: d - 0.05 }); } for (const t of [a, b - 0.05]) B(t, t + 0.05, y + 0.92, 0.05, d, GELAP); } };
     if (K === JENIS.rumah || gaya === 3 && K === JENIS.ruko) { // windows with a hood of concrete, and sills above the ground floor
       for (let lv = K === JENIS.ruko ? 1 : 0; lv < n0; lv++) petak(0.2, 0.8, (a, b) => { if (topi < 0.6) B(a, b, (lv + 0.795) * fh, 0.07, topi < 0.35 ? 0.5 : 0.32, W2, { turun: 0.05 }); if (lv) B(a + 0.07 * bay - 0.05, b - 0.07 * bay + 0.05, (lv + 0.3) * fh - 0.09, 0.07, 0.1, W2); }, 12);
@@ -70,6 +72,13 @@ export function rinciDinding(G, r, { h, kind, seed, wall, datar, atap, terbuka, 
       else if (gaya === 2) for (let lv = 1; lv < n0; lv++) petak(0.06, 0.94, (a, b) => balkon(lv * fh + 0.05, a, b, 0.75), 14);
       else if (gaya === 3) petak(0.165, 0.235, (a, b) => B(a - 0.06, b + 0.06, 0, H - 0.25, 0.3, W1));
       else for (let lv = 0; lv < n0; lv++) B(0.05, l - 0.05, (lv + 0.81) * fh, 0.09, 0.72, W2, { turun: 0.04 }); }
+  }
+  if (pagar) { // garden wall between a house and its lane: a low wall with posts, bars on some of them, and a gate
+    const { E, l, d } = pagar, jeruji = acak(seed + 163) < 0.55, tw = jeruji ? 0.6 : 1.15, g = Math.min(2.8, l * 0.4), a = (l - g) * (acak(seed + 167) < 0.5 ? 0.12 : 0.82), th = 0.14, c = terang(wall, 0.9), D = (t0, t1, y, h1, c1, e = 0) => lis(G, E, t0, t1, y, h1, d + e, c1, s, { o: d - th - e });
+    for (const [t0, t1] of [[0, a], [a + g, l]]) { const m = t1 - t0; if (m < 0.3) continue; D(t0, t1, -0.05, tw + 0.05, c); D(t0, t1, tw, 0.06, W2, 0.03); if (jeruji) { const n = Math.min(14, Math.max(2, Math.round(m / 0.42))); for (let k = 1; k < n; k++) { const t = t0 + m * k / n; D(t - 0.02, t + 0.02, tw, 0.75, GELAP, -0.05); } D(t0, t1, tw + 0.72, 0.05, GELAP, -0.04); } }
+    for (const t of [0, a - 0.24, a + g, l - 0.24]) if (t >= 0) D(t, t + 0.24, -0.05, 1.6, W2, 0.05);
+    for (let k = 0; k <= 8; k++) { const t = a + 0.05 + (g - 0.14) * k / 8; D(t, t + 0.04, 0.12, 1.2, GERBANG[seed % 3], -0.05); } for (const y of [0.12, 0.7, 1.3]) D(a, a + g, y, 0.05, GERBANG[seed % 3], -0.05);
+    for (const t of [th, l]) lis(G, { x: E.x + E.ux * t, z: E.z + E.uz * t, ux: E.nx, uz: E.nz, nx: -E.ux, nz: -E.uz }, 0, d - th, -0.05, tw + 0.05, th, c, s); // side walls back to the house
   }
   if (teras) { const { E, a, b, d } = teras, seng = !atap || atap[0] > 1; /* porch: floor, two posts, a beam and a roof of tiles or sheet metal */ lis(G, E, a, b, -0.05, 0.19, d, [158, 150, 138], s); for (const t of [a + 0.08, b - 0.21]) lis(G, E, t, t + 0.13, 0.1, 2.28, d - 0.12, W2, s, { o: d - 0.25 }); lis(G, E, a, b, 2.36, 0.12, d - 0.1, W1, s, { o: d - 0.26 }); lis(G, E, a - 0.25, b + 0.25, 2.8, 0.06, d + 0.3, atap?.c || LOGAM, s, { turun: 0.36, kind: seng ? JENIS.seng : JENIS.genteng }); }
 }

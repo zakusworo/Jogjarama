@@ -9,7 +9,7 @@ import { bahanBenda } from './bahan.js';
  * The vertex shader drops the sprays of leaves one by one between 110 and 420 m. Each step in TINGKAT has an index without
  * the sprays that are gone at its distance anyway, so the picture stays the same.
  */
-const TINGKAT = [0, 190, 270, 420], BATAS = [520, 220];
+const TINGKAT = [0, 190, 270, 420];
 /** Upper edges of the distance classes in metres, for the order from near to far; the last class holds the simple far shape. */
 const KELAS = [25, 50, 80, 115, 150, 190, 230, 270, 340, 420, 520], JAUH = KELAS.length, LANGKAH = Uint8Array.from([...KELAS.map(e => TINGKAT.findLastIndex(d => d < e)), TINGKAT.length]);
 const kelas = d => { let e = 0; while (e < JAUH - 1 && d >= KELAS[e]) e++; return e; };
@@ -44,9 +44,9 @@ export class Hutan {
   }
   lebar() { const lama = [this.calon, this.ember]; this.calon = new Int32Array(lama[0].length * 2); this.calon.set(lama[0]); this.ember = new Uint8Array(lama[1].length * 2); this.ember.set(lama[1]); }
   /** Fills the buffers for this camera. Tiles whose plants are all far keep their own mesh and are not touched. */
-  pilih(cam, frustum, k, hemat, baru) {
-    const K = this.kunci, a = cam.matrixWorld.elements, b = cam.projectionMatrix.elements; let sama = !baru && K[32] === k && K[33] === +hemat; for (let i = 0; i < 16; i++) { if (K[i] !== a[i] || K[16 + i] !== b[i]) sama = false; K[i] = a[i]; K[16 + i] = b[i]; } K[32] = k; K[33] = +hemat; if (sama) return;
-    const batas = BATAS[+hemat], ex = cam.position.x, ey = cam.position.y, ez = cam.position.z, F = this.bid; frustum.planes.forEach((p, i) => { F[i * 4] = p.normal.x; F[i * 4 + 1] = p.normal.y; F[i * 4 + 2] = p.normal.z; F[i * 4 + 3] = p.constant; });
+  pilih(cam, frustum, k, batas, baru) {
+    const K = this.kunci, a = cam.matrixWorld.elements, b = cam.projectionMatrix.elements; let sama = !baru && K[32] === k && K[33] === batas; for (let i = 0; i < 16; i++) { if (K[i] !== a[i] || K[16 + i] !== b[i]) sama = false; K[i] = a[i]; K[16 + i] = b[i]; } K[32] = k; K[33] = batas; if (sama) return;
+    const ex = cam.position.x, ey = cam.position.y, ez = cam.position.z, F = this.bid; frustum.planes.forEach((p, i) => { F[i * 4] = p.normal.x; F[i * 4 + 1] = p.normal.y; F[i * 4 + 2] = p.normal.z; F[i * 4 + 3] = p.constant; });
     for (let id = 0; id < this.jenis.length; id++) {
       const J = this.jenis[id]; if (!J) continue; const H = this.hitung.fill(0), A = this.asal; let n = 0, m = 0;
       for (const t of this.M.petak.values()) { if (!t.dekatPohon) continue; for (let q = 0; q < t.tanam.length; q++) { const v = t.tanam[q]; if (v.id !== id) continue; A[m] = v; const P = v.p, R = v.r;

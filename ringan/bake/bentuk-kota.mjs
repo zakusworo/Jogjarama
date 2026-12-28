@@ -47,8 +47,8 @@ const GENTENG = [0x7d4a38, 0x86543f, 0x6f3f30, 0x93634c, 0x5f3d33, 0x7a5344, 0x5
 const SENG = [0x7c8387, 0x92989a, 0x4f6b72, 0x6b4338, 0x5c7560, 0x858d90, 0x6e6259].map(rgb), DAK = [0x8f8b82, 0x7f7c75, 0x9c978b, 0x6f6e6a, 0x86806f, 0x77756f].map(rgb);
 const USAHA = /shop|retail|commercial|mall|department|convenience|supermarket|restaurant|cafe|food|bank|office|marketplace|pharmacy|laundry|copyshop|guest_house/, BESAR = /university|college|hospital|government|hotel|office|apartments|dormitory|school|library|research|laborator/;
 
-/** One footprint. `ramai`: it faces a main street; `jalan(x, z)`: that spot lies beside one. G takes the parts seen only from near (rincian.mjs). Returns the box used for picking. */
-export function bangunan(J, D, rec, rings, seed, ramai, jalan = () => false, G = null, { terbuka = () => true, gang = () => false } = {}) {
+/** One footprint. `ramai`: it faces a main street; `jalan(x, z)`: that spot lies beside one. G takes the parts seen only from near (rincian.mjs), kasar the record for the view from far (kasar.mjs); buildings that need their mesh there go into `rumit`. Returns the box used for picking. */
+export function bangunan(J, D, rec, rings, seed, ramai, jalan = () => false, G = null, { terbuka = () => true, gang = () => false, kasar = null, rumit = null } = {}) {
   rings = arah(rings); const r = rings[0]; if (r.length < 3) return null;
   const A = Math.abs(luas(r)), o = kotak(r); if (!o || A < 5) return null;
   const s = seed & 255, k1 = acak(seed), k2 = acak(seed + 77), k3 = acak(seed + 991), k4 = acak(seed + 4021), t = rec.t || '', toko = USAHA.test(t) || (ramai && k3 < 0.75), besar = BESAR.test(t);
@@ -56,6 +56,7 @@ export function bangunan(J, D, rec, rings, seed, ramai, jalan = () => false, G =
   const kind = h > 13 || (besar && h > 9) ? JENIS.kantor : toko ? JENIS.ruko : JENIS.rumah;
   const W0 = kind === JENIS.kantor ? KANTOR : DINDING, wall = goyang(W0[Math.floor(k1 * W0.length)], 0.86 + k2 * 0.18), rect = A / Math.max(1, o.s) > 0.78 && rings.length === 1;
   const low = h < 13.5 && o.W < 15 && rec.rf !== 0 && !(kind === JENIS.ruko && k4 > 0.62), top = h * 2;
+  const utuh = !!rumit && (kind === JENIS.kantor || h > 13 || rings.length > 1 || (!rect && A > 160)), muai = Math.min(1, Math.sqrt(A / Math.max(1, o.s))); if (utuh) J = rumit; let jauh = null; // muai: a box of the same area as an irregular outline
   J.room(rings.reduce((n, q) => n + q.length * 8 + 12, 40));
   const walls = (ring, y0, y1, c, kd, ao0 = 130, H = top) => { let u = 0, a = J.vert(ring[0][0], y0, ring[0][1], c, kd, { u, ao: ao0, h: H, seed: s }), b = J.vert(ring[0][0], y1, ring[0][1], c, kd, { u, h: H, seed: s }); for (let i = 1; i <= ring.length; i++) { const p = ring[i - 1], q = ring[i % ring.length]; u += Math.hypot(q[0] - p[0], q[1] - p[1]); const d = J.vert(q[0], y0, q[1], c, kd, { u, ao: ao0, h: H, seed: s }), e = J.vert(q[0], y1, q[1], c, kd, { u, h: H, seed: s }); J.quad(a, d, e, b); a = d; b = e; } };
   const cap = (rs, y, c, kd) => { const base = rs.flat().map(p => J.vert(p[0], y, p[1], c, kd, { seed: s })); for (const f of segitiga(rs)) J.tri(base[f[0]], base[f[1]], base[f[2]]); };
@@ -63,7 +64,7 @@ export function bangunan(J, D, rec, rings, seed, ramai, jalan = () => false, G =
   let atap = null, Q = (a, b, y) => [o.x + o.ux * a - o.uz * b, y, o.z + o.uz * a + o.ux * b];
   const P = (a, b, y, c, kd) => J.vert(o.x + o.ux * a - o.uz * b, y, o.z + o.uz * a + o.ux * b, c, kd, { seed: s });
   if (low && rect) {
-    const metal = k3 > 0.9 || (A > 420 && k3 > 0.55), kd = metal ? JENIS.seng : JENIS.genteng, c = goyang(metal ? SENG[Math.floor(k2 * SENG.length)] : GENTENG[Math.floor(k2 * GENTENG.length)], 0.88 + k1 * 0.24), e = 0.55, L = o.L + e, W = o.W + e, rise = Math.min(metal ? 2.2 : 4.4, W * (metal ? 0.28 : 0.52)), y = h - 0.12, garis = { L, W, l: o.L, w: o.W, y, puncak: y + rise, R: L, pelana: true, seng: metal }; atap = [c, metal ? 2 : 1]; atap.c = c;
+    const metal = k3 > 0.9 || (A > 420 && k3 > 0.55), kd = metal ? JENIS.seng : JENIS.genteng, c = goyang(metal ? SENG[Math.floor(k2 * SENG.length)] : GENTENG[Math.floor(k2 * GENTENG.length)], 0.88 + k1 * 0.24), e = 0.55, L = o.L + e, W = o.W + e, rise = Math.min(metal ? 2.2 : 4.4, W * (metal ? 0.28 : 0.52)), y = h - 0.12, garis = { L, W, l: o.L, w: o.W, y, puncak: y + rise, R: L, pelana: true, seng: metal }; atap = [c, metal ? 2 : 1]; atap.c = c; jauh = garis;
     if (metal || k4 > 0.66) { // gable
       const [a, b, d, f, m, n] = [P(-L, -W, y, c, kd), P(L, -W, y, c, kd), P(L, W, y, c, kd), P(-L, W, y, c, kd), P(-L, 0, y + rise, c, kd), P(L, 0, y + rise, c, kd)];
       J.idx.push(a, m, n, a, n, b, d, n, m, d, m, f);
@@ -79,13 +80,14 @@ export function bangunan(J, D, rec, rings, seed, ramai, jalan = () => false, G =
   } else if (low && rings.length === 1 && A > 30) { // roof that follows an irregular outline
     const c = goyang(GENTENG[Math.floor(k2 * GENTENG.length)], 0.88 + k1 * 0.24), out = susut(r, -0.45), d = Math.min(3.4, o.W * 0.42), inn = susut(r, d), ok = Math.abs(luas(inn)) < A && luas(inn) * luas(r) > 0 && inn.every(p => dalam(p[0], p[1], r)), y = h - 0.1;
     if (!ok) cap(rings, h, goyang(DAK[Math.floor(k2 * DAK.length)], 0.95), JENIS.dak);
-    else { const e = out.map(p => J.vert(p[0], y, p[1], c, JENIS.genteng, { seed: s })), m = inn.map(p => J.vert(p[0], y + d * 0.56, p[1], c, JENIS.genteng, { seed: s })); for (let i = 0; i < r.length; i++) { const j = (i + 1) % r.length; J.quad(e[i], e[j], m[j], m[i]); } for (const f of segitiga([inn])) J.tri(m[f[0]], m[f[1]], m[f[2]]); if (G) rinciAtapBebas(G, r, out, inn, y, y + d * 0.56, c, s, k1); atap = [c, 1]; atap.c = c; }
+    else { const e = out.map(p => J.vert(p[0], y, p[1], c, JENIS.genteng, { seed: s })), m = inn.map(p => J.vert(p[0], y + d * 0.56, p[1], c, JENIS.genteng, { seed: s })); for (let i = 0; i < r.length; i++) { const j = (i + 1) % r.length; J.quad(e[i], e[j], m[j], m[i]); } for (const f of segitiga([inn])) J.tri(m[f[0]], m[f[1]], m[f[2]]); if (G) rinciAtapBebas(G, r, out, inn, y, y + d * 0.56, c, s, k1); atap = [c, 1]; atap.c = c; jauh = { L: o.L * muai + 0.45, W: o.W * muai + 0.45, R: Math.max(0, o.L * muai - d), y, puncak: y + d * 0.56 }; }
   } else { // slab roof behind a parapet
     const c = goyang(DAK[Math.floor(k2 * DAK.length)], 0.92 + k1 * 0.12), ph = h > 5.5 ? 0.9 : 0.35, inn = susut(r, 0.3), y = h - ph; let a = null;
     if (Math.abs(luas(inn)) < A * 1.02 && r.length < 60) { a = r.map((p, i) => [J.vert(p[0], h, p[1], wall, JENIS.polos, { seed: s }), J.vert(inn[i][0], h, inn[i][1], wall, JENIS.polos, { seed: s }), J.vert(inn[i][0], y, inn[i][1], wall, JENIS.polos, { ao: 170, seed: s })]); for (let i = 0; i < r.length; i++) { const p = a[i], q = a[(i + 1) % r.length]; J.quad(p[0], q[0], q[1], p[1]); J.quad(p[1], q[1], q[2], p[2]); } }
     cap(a ? [inn, ...rings.slice(1)] : rings, a ? y : h, c, JENIS.dak);
     if (A > 60) { D.room(60); const n = Math.min(7, 1 + Math.floor(A / 160)); for (let i = 0; i < n; i++) { const a1 = (acak(seed + i * 13) - 0.5) * o.L * 1.3, b1 = (acak(seed + i * 29) - 0.5) * o.W * 1.3, x = o.x + o.ux * a1 - o.uz * b1, z = o.z + o.uz * a1 + o.ux * b1; if (dalam(x, z, inn)) balok(D, x, y, z, 0.5 + acak(seed + i) * 0.9, 0.7 + acak(seed + i * 3) * 0.7, 0.45 + acak(seed + i * 5) * 0.5, o.ux, o.uz, i % 3 ? [205, 207, 204] : [120, 124, 126]); if (G && i % 3 && dalam(x, z, inn)) { const a = 0.5 + acak(seed + i) * 0.9, b = 0.45 + acak(seed + i * 5) * 0.5, t = 0.7 + acak(seed + i * 3) * 0.7; for (const e of a > 0.95 ? [-0.5, 0.5] : [0]) kisi(G, x + o.ux * a * e - o.uz * (b + 0.02), y + t * 0.52, z + o.uz * a * e + o.ux * (b + 0.02), Math.min(0.36, t * 0.38), -o.uz, o.ux, s); } } }
   }
+  if (kasar && !utuh) kasar.tambah({ x: o.x, z: o.z, ux: o.ux, uz: o.uz, h, dinding: wall, jenis: kind, seed: s, ...(jauh ? { L: jauh.L, W: jauh.W, R: jauh.R, naik: jauh.puncak - jauh.y, atap: atap.c, jenisAtap: atap[1] > 1 ? JENIS.seng : JENIS.genteng } : { L: o.L * muai, W: o.W * muai, atap: goyang(DAK[Math.floor(k2 * DAK.length)], 0.92 + k1 * 0.12), jenisAtap: JENIS.dak }) });
   if (G) rinciDinding(G, r, { h, kind, seed, wall, datar: !atap && r.length < 40, atap, terbuka, jalan, gang });
   // Street fronts: awnings over the shop doors, blade signs, and air conditioners under the windows
   if (kind !== JENIS.rumah || k3 < 0.3) for (let i = 0; i < r.length; i++) {

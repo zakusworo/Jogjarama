@@ -5,6 +5,7 @@ import { AKHIR, cocok, HASIL, LAWAN } from './akhir.js';
 import { KEDATANGAN } from './kedatangan.js';
 import { HARI_JENIS, pasaran } from './jadwal.js';
 import { BATAS, berikut, hariDari, RAYA, saatHari, taksiran, teksHari } from './kalender.js';
+import { PILIHAN } from './mutu.js';
 import { Pita } from './pita.js';
 import { Rel, URUTAN } from './rel.js';
 import { Ringkasan } from './ringkasan.js';
@@ -86,7 +87,7 @@ export class Antarmuka {
   }
 
   tampilan() {
-    const a = this.app; this.hal.append(bagian('tema', pilihan('tema', [['ikut', T('temaIkut')], ['terang', T('terang')], ['gelap', T('gelap')]], a.tema, v => a.aturTema(v))), bagian('proyeksi', pilihan('proyeksi', [['p', T('perspektif')], ['s', T('sejajar')]], a.K.rata ? 's' : 'p', v => a.proyeksi(v === 's'))), el('section', { class: 'isi' }, saklar(T('lensa'), T('lensaI'), a.lensa.on, v => a.miniatur(v))), bagian('gaya', pilihan('gaya', [['a', T('alami')], ['g', T('gambar')]], a.M.gaya ? 'g' : 'a', v => a.gaya(v === 'g'))),
+    const a = this.app; this.hal.append(bagian('tema', pilihan('tema', [['ikut', T('temaIkut')], ['terang', T('terang')], ['gelap', T('gelap')]], a.tema, v => a.aturTema(v))), bagian('proyeksi', pilihan('proyeksi', [['p', T('perspektif')], ['s', T('sejajar')]], a.K.rata ? 's' : 'p', v => a.proyeksi(v === 's'))), bagian('mutu', pilihan('mutu', PILIHAN.map(k => [k, T(`mutu_${k}`)]), a.mutu.pilihan, v => a.aturMutu(v)), el('p', { class: 'catatan', teks: a.mutu.otomatis ? T('mutuKini', T(`mutu_${a.mutu.nama}`)) : T('mutuI') })), el('section', { class: 'isi' }, saklar(T('lensa'), T('lensaI'), a.lensa.on, v => a.miniatur(v))), bagian('gaya', pilihan('gaya', [['a', T('alami')], ['g', T('gambar')]], a.M.gaya ? 'g' : 'a', v => a.gaya(v === 'g'))),
       el('section', { class: 'isi' }, saklar(T('namaPeta'), '', a.label.on2, v => a.namaPeta(v)), saklar(T('periksa'), T('periksaI'), a.memeriksa, v => a.modePeriksa(v)), this.sSuara = saklar(T('suara'), this.teksSuara(), a.suara.on, v => a.bunyi(v)), saklar(T('langit'), '', a.udara.on, v => { a.udara.on = v; })), bagian('bahasa', pilihan('bahasa', [['en', 'English'], ['id', 'Bahasa Indonesia']], bahasa, v => { gantiBahasa(v); a.gantiBahasa(); })), el('section', { class: 'isi' }, tombol({ teks: T('sembunyi'), onclick: () => this.sembunyi(true) }), catatan(T('sembunyiI'))), HP.matches ? el('section', { class: 'isi' }, tombol({ teks: T('bukaBantuan'), onclick: () => this.buka('bantuan') })) : '');
   }
   /** Below the sound switch: what is heard at this place now, loudest first. */

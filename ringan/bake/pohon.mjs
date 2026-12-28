@@ -24,6 +24,13 @@ class Tajuk {
     const W = [warna >> 16 & 255, warna >> 8 & 255, warna & 255], u = [Math.cos(sudut), Math.sin(sudut)], N = 4, P = i => { const t = i / N, x = panjang * t * (1 - t * 0.15), y = naik * t * 2.2 - naik * t * t * 2.9, w = lebar * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.95)) * 0.5; return { m: [a[0] + u[0] * x, a[1] + y, a[2] + u[1] * x], w }; };
     for (let i = 0; i < N; i++) { const p = P(i), q = P(i + 1), k = 0.85 + i * 0.07, c = W.map(v => v * k); for (const s of [-1, 1]) { const e = (r, t) => [r.m[0] - u[1] * r.w * t, r.m[1] - Math.abs(t) * r.w * 0.35, r.m[2] + u[0] * r.w * t]; for (const [r, t] of [[p, 0], [q, 0], [q, s], [p, 0], [q, s], [p, s]]) this.v(e(r, t), [-u[1] * t * 0.4, 1, u[0] * t * 0.4], c, 0); } } return this;
   }
+  /** Feathered palm leaf: an arching rib with a row of narrow leaflets hanging from each side, `m` on a side. naik: rise of the rib at its root. */
+  pelepah(a, sudut, panjang, warna, naik, m = 17) {
+    const W = [warna >> 16 & 255, warna >> 8 & 255, warna & 255], u = [Math.cos(sudut), Math.sin(sudut)], P = t => [a[0] + u[0] * panjang * t * (1 - t * 0.2), a[1] + naik * t - (1.2 + naik * 0.62) * t * t * panjang * 0.33, a[2] + u[1] * panjang * t * (1 - t * 0.2)], geser = (p, s, y, f) => [p[0] - u[1] * s + u[0] * f, p[1] + y, p[2] + u[0] * s + u[1] * f];
+    for (let i = 0; i < 4; i++) { const p = P(i / 4), q = P((i + 1) / 4), w = 0.05 * (1 - i / 5); for (const v of [geser(p, -w, 0, 0), geser(p, w, 0, 0), geser(q, 0, 0, 0)]) this.v(v, [0, 1, 0], [150, 146, 84], 0); }
+    for (let i = 0; i < m; i++) for (const s of [-1, 1]) { const t = 0.12 + 0.86 * (i + (s > 0 ? 0.5 : 0)) / m, p = P(t), q = P(Math.min(1, t + 0.036)), l = panjang * 0.3 * Math.sin(Math.PI * Math.min(1, 0.22 + t * 0.72)), h = acak(i * 37 + Math.round(sudut * 1000) + s), k = 0.74 + 0.34 * t + (h - 0.5) * 0.2, c = W.map(v => Math.min(255, v * k)), N = [-u[1] * s * 0.55 + u[0] * 0.2, 0.8, u[0] * s * 0.55 + u[1] * 0.2]; this.v(p, N, c, 0); this.v(q, N, c, 0); this.v(geser(p, s * l * 0.86, -l * (0.42 + h * 0.3), l * 0.4), N, c.map(v => Math.min(255, v * 1.1)), 0); }
+    return this;
+  }
   build() { return { attributes: { position: { array: Float32Array.from(this.p) }, color: { array: Float32Array.from(this.c), itemSize: 3 }, normal: { array: Float32Array.from(this.n) }, jenis: { array: Uint8Array.from(this.k) }, sudut: { array: Uint8Array.from(this.u) } }, index: null }; }
 }
 
@@ -47,6 +54,12 @@ export const POHON = {
   beringin: () => { const T = new Tajuk().batang([0, -0.5, 0], [0, 4.8, 0], 1.15, 0.8, 0x6b5b49, 9); for (let i = 0; i < 11; i++) { const t = i / 11 * 6.28318, r = 1.4 + (i % 3) * 0.55; T.batang([Math.cos(t) * r, -0.2, Math.sin(t) * r], [Math.cos(t) * r * 0.8, 5.2, Math.sin(t) * r * 0.8], 0.09, 0.07, 0x776753, 4); } for (let i = 0; i < 19; i++) { const b = i < 11 ? 0 : i < 17 ? 1 : 2, m = [11, 6, 2][b], t = (i - [0, 11, 17][b]) / m * 6.28318 + b * 0.5, r = [5.1, 2.9, 0.9][b] + acak(i * 7 + 3) * 0.7; T.lobus(Math.cos(t) * r, [6.3, 8.6, 10][b] + acak(i * 5) * 0.8, Math.sin(t) * r, [2.3, 2.4, 2.1][b], [1.75, 1.6, 1.3][b], [2.3, 2.4, 2.1][b], [0x3f5f2d, 0x4b6f33, 0x44652f, 0x4f7436][i % 4], 201 + i * 11); } return T.build(); },
   /** Low shrub of gardens and verges. */
   semak: () => new Tajuk().lobus(0, 0.45, 0, 1, 0.65, 0.95, 0x4c6c30, 51).lobus(0.85, 0.35, 0.5, 0.7, 0.5, 0.7, 0x5c7d39, 53).lobus(-0.6, 0.35, -0.5, 0.7, 0.48, 0.65, 0x41602b, 57).build(),
+  /** Coconut palm: a leaning, ringed trunk, feathered leaves that arch and hang, nuts under them. Its place and size are those of the older model in tetumbuhan.js. */
+  kelapa: () => {
+    const T = new Tajuk(); let a = [0, -0.4, 0]; for (let i = 1; i <= 5; i++) { const b = [0.083 * i * i, 2 * i, 0.026 * i * i]; T.batang(a, b, i > 1 ? 0.2 - i * 0.014 : 0.3, 0.186 - i * 0.014, i % 2 ? 0x8a7a66 : 0x7b6c5a, 6); a = b; }
+    T.lobus(a[0], a[1] + 0.1, a[2], 0.34, 0.42, 0.34, 0x7d8a45, 71, 0, 0.2, 0); for (const [x, z] of [[0.28, 0.1], [-0.2, 0.24], [0, -0.3], [-0.28, -0.12]]) T.batang([a[0] + x, a[1] - 0.05, a[2] + z], [a[0] + x * 1.2, a[1] - 0.42, a[2] + z * 1.2], 0.13, 0.1, 0xa98a3c, 5);
+    for (let i = 0; i < 16; i++) { const b = i % 3; T.pelepah([a[0], a[1] + 0.2, a[2]], i * 2.39996, [4.3, 3.9, 3.1][b], [0x5f8536, 0x54792f, 0x7a9a40][b], [0.7, 1.9, 3.3][b]); } return T.build();
+  },
   /** Banana clump of the kampung yards. */
   pisang: () => { const T = new Tajuk(); for (const [x, z, h, b] of [[0, 0, 2.5, 0], [0.8, 0.5, 1.7, 2.1]]) { T.batang([x, -0.3, z], [x, h, z], 0.15, 0.09, 0x8b9a5b, 6); for (let i = 0; i < 7; i++) T.daun([x, h - 0.05, z], b + i * 0.93, 1.9 + (i % 3) * 0.3, 0.62, i % 2 ? 0x6b9a3c : 0x5a8733, 0.75 + (i % 4) * 0.22); } return T.build(); },
 };

@@ -39,14 +39,20 @@ export class Jala {
   hash(i) { const f = this.f, m = this.m; let h = Math.imul(Math.round(f[i * 3] * 20), 73856093) ^ Math.imul(Math.round(f[i * 3 + 1] * 20), 19349663) ^ Math.imul(Math.round(f[i * 3 + 2] * 20), 83492791) ^ Math.imul(m[i * 10 + 2] | m[i * 10 + 3] << 8 | m[i * 10 + 4] << 16 | m[i * 10 + 6] << 24, 2654435761 | 0); h ^= h >>> 15; return h >>> 0; }
   tri(a, b, c) { if (a !== b && b !== c && a !== c) this.idx.push(a, b, c); }
   quad(a, b, c, d) { this.idx.push(a, b, c, a, c, d); }
+  /** Puts the triangles of another mesh of the same tile behind its own; r of a chunk is then the length of its own part of the index. */
+  sambung(lain) {
+    this.close(); lain.close(); const A = this.done || [], B = lain.done || [];
+    if (A.length === 1 && B.length === 1 && A[0].n + B[0].n <= LIMIT) { const [a] = A, [b] = B, gabung = (T, p, q) => { const o = new T(p.length + q.length); o.set(p); o.set(q, p.length); return o; }; this.done = [{ n: a.n + b.n, f: gabung(Float32Array, a.f, b.f), m: gabung(Uint8Array, a.m, b.m), idx: gabung(Uint16Array, a.idx, b.idx.map(i => i + a.n)), r: a.idx.length }]; } else this.done = [...A.map(c => ({ ...c, r: c.idx.length })), ...B.map(c => ({ ...c, r: 0 }))];
+    return this;
+  }
   /** Chunks as { scale, n, vb, ib, box } with box in tile metres. */
   finish() {
     this.close(); const out = [];
-    for (const { n, f, m, idx } of this.done || []) {
+    for (const { n, f, m, idx, r } of this.done || []) {
       const box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = 0; i < n * 3; i++) { const a = i % 3; if (f[i] < box[a]) box[a] = f[i]; if (f[i] > box[a + 3]) box[a + 3] = f[i]; }
       const far = Math.max(...box.map(Math.abs)), scale = far * SKALA > 32000 ? far / 32000 : 1 / SKALA, vb = new ArrayBuffer(n * 16), dv = new DataView(vb);
       for (let i = 0; i < n; i++) { for (let a = 0; a < 3; a++) dv.setInt16(i * 8 + a * 2, Math.round(f[i * 3 + a] / scale), true); dv.setUint8(i * 8 + 6, m[i * 10]); dv.setUint8(i * 8 + 7, m[i * 10 + 1]); for (let k = 0; k < 8; k++) dv.setUint8(n * 8 + i * 8 + k, m[i * 10 + 2 + k]); }
-      out.push({ scale, n, vb: new Uint8Array(vb), ib: new Uint8Array(idx.buffer, idx.byteOffset, idx.byteLength), ni: idx.length, box });
+      out.push({ scale, n, vb: new Uint8Array(vb), ib: new Uint8Array(idx.buffer, idx.byteOffset, idx.byteLength), ni: idx.length, box, ...(r === undefined ? {} : { r }) });
     }
     return out;
   }
