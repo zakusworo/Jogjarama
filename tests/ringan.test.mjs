@@ -228,14 +228,14 @@ const semuaTempat = () => Object.entries(TEMPAT_SUARA).flatMap(([m, T]) => Objec
 
 test('every place on every map has a sound of its own, and every sound has a file and a name', () => {
   for (const [m, { places }] of Object.entries(YOGYA_MAPS)) for (const [n] of places) assert.ok(TEMPAT_SUARA[m]?.[n], `${m}: ${n} has no sound`);
-  const tanda = new Map(), kata = fs.readFileSync(new URL('../ringan/src/bahasa.js', import.meta.url), 'utf8'), suara = new Set(['jalan', 'ramai', 'hujan', 'badai', 'kereta', 'heli', 'andong', 'ayam', 'jangkrik']);
+  const tanda = new Map(), kata = fs.readFileSync(new URL('../ringan/src/bahasa.js', import.meta.url), 'utf8'), suara = new Set(['jalan', 'burung', 'hujan', 'badai', 'kereta', 'heli', 'andong', 'ayam', 'jangkrik']);
   for (const { m, n, P } of semuaTempat()) { const k = JSON.stringify(P.s); assert.ok(!tanda.has(k), `${m}: ${n} sounds the same as ${tanda.get(k)}`); tanda.set(k, n); assert.ok(P.r > (P.penuh ?? 0) && P.redam >= 0 && P.redam <= 1, n); for (const s of Object.keys(P.s)) suara.add(s); }
   for (const s of suara) { assert.equal(kata.split(`'s-${s}':`).length, 3, `${s} needs a name in both languages`); if (s !== 'jangkrik') for (const f of berkasSuara(s)) assert.ok(fs.existsSync(new URL(`../ringan/public/audio/${f}`, import.meta.url)), f); }
   assert.ok(fs.existsSync(new URL('../ringan/public/audio/jogja/bedug.mp3', import.meta.url)));
 });
 
 test('only busy places are crowded, and quiet ones stay quiet at any hour', () => {
-  const orang = P => Math.max(...Array.from({ length: 48 }, (_, i) => [0, 1, 2, 3, 4, 5, 6].map(h => { const s = isiTempat(P, i / 2 + 0.1, h); return (s.gumam?.[0] || 0) + (s.pasar?.[0] || 0) + (s.angklung?.[0] || 0); })).flat()), ramai = semuaTempat().filter(q => orang(q.P) > 0.25).map(q => q.n).sort();
+  const orang = P => Math.max(...Array.from({ length: 48 }, (_, i) => [0, 1, 2, 3, 4, 5, 6].map(h => { const s = isiTempat(P, i / 2 + 0.1, h); return (s.gumam?.[0] || 0) + (s.pasar?.[0] || 0); })).flat()), ramai = semuaTempat().filter(q => orang(q.P) > 0.25).map(q => q.n).sort();
   assert.deepEqual(ramai, ['Alun Alun Kidul', 'Malioboro', 'Pantai Baron', 'Pantai Depok', 'Pantai Indrayanti', 'Pasar Beringharjo', 'Teras Malioboro 1', 'Teras Malioboro 2']);
   for (const n of ['Puro Pakualaman', 'Masjid Gedhe Kauman', 'Gedung Agung (Istana Kepresidenan Yogyakarta)', 'Candi Sewu', 'Candi Ijo', 'Makam Raja-Raja Imogiri', 'Pantai Nguyahan', 'Gumuk Pasir']) assert.equal(orang(semuaTempat().find(q => q.n === n).P), 0, n);
 });

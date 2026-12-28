@@ -11,7 +11,7 @@ Street noise followed the number of vehicles on the whole map. The city map alwa
 | Place | What is heard | Basis |
 |---|---|---|
 | Malioboro, Beringharjo | Market street recording, traffic, horse carriages | The recording `reg_market.mp3` was made on Jalan Malioboro (Eric Desjeux, Radio Aporee) |
-| Teras Malioboro 1 and 2 | Angklung group, people talking | Angklung buskers have been kept off the street of Malioboro since February 2023 and were to play in Teras Malioboro 1 and 2 after selection [1]. Hours 16:00 to 21:00: guess |
+| Teras Malioboro 1 and 2 | People talking | Hours: guess. Angklung groups were to play there [1]; they are left out, see below |
 | Kraton | Gamelan from 10:00 to 12:00, zebra doves, a broom in the early morning, hardly any traffic | Musicians of the palace play in Bangsal Sri Manganti from 10:00 to 12:00 on Monday, Tuesday and Thursday [2]; other days have other performances there [3]. The map plays gamelan every day at that hour. The broom: guess |
 | Zebra doves (perkutut) at the Kraton and Puro Pakualaman | Cooing by day | The bird has been the emblem animal of the province since 1992 and is kept in cages at houses [4]. That it is heard at these two palaces: guess |
 | Puro Pakualaman | Quiet yard, leaves, doves | Its gamelan plays about once in 35 days [5], so it is left out |
@@ -34,6 +34,8 @@ Street noise followed the number of vehicles on the whole map. The city map alwa
 
 ## Left out on purpose
 
+- Street musicians. Until 28 December 2026 a tune was heard by day on every map: the recording used for birds, `reg_park_birds.mp3` from a park in Taipei, held a melody (seen in its spectrum: long notes on fixed pitches). It is gone, and so is the made-up angklung loop of Teras Malioboro. Birds are now synthesised.
+- `reg_street_indo.mp3`, which played at every street with traffic. Its spectrum shows beeps and voices more than vehicles. Streets now use `reg_city_traffic.mp3`, recorded in Taipei.
 - The call to prayer. A synthetic voice would be disrespectful and wrong. It needs a recording that the mosque and the caller allow.
 - Station arrival music. Its rights were not checked, so the station has a recorded announcement and platform noise instead.
 
@@ -43,7 +45,7 @@ Street noise followed the number of vehicles on the whole map. The city map alwa
 
 ## Limits
 
-- The loops are synthesised, not recorded. The gamelan, angklung and theme tunes were made for this project; tunings are one possible set.
+- The loops are synthesised, not recorded. The gamelan and theme tunes were made for this project; tunings are one possible set.
 - The insects and birds stand for a kind of sound, not for a counted species.
 - Loudness was levelled and measured with a program. The balance between places is a judgement.
 

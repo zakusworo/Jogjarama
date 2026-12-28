@@ -6,9 +6,9 @@
 import { pasaran } from './jadwal.js';
 import { TEMPAT_SUARA, deruJalan, racik, waktuSalat } from './tempat-suara.js';
 
-const REKAMAN = { pasar: 'reg_market', jalan: 'reg_street_indo', ramai: 'reg_city_traffic', hujan: 'rain_light', badai: 'rain_storm', burung: 'reg_park_birds', kereta: 'train_rail_indo', heli: 'heli_light', peron: 'train_station_amb' }, GUNTUR = [0, 1, 2, 3, 4].map(i => `thunder_${i}.mp3`);
+const REKAMAN = { pasar: 'reg_market', jalan: 'reg_city_traffic', hujan: 'rain_light', badai: 'rain_storm', kereta: 'train_rail_indo', heli: 'heli_light', peron: 'train_station_amb' }, GUNTUR = [0, 1, 2, 3, 4].map(i => `thunder_${i}.mp3`);
 /** Sounds that come once in a while: files, shortest and longest pause in seconds. */
-const SESEKALI = { pengumuman: [['station_pa_indo.mp3'], 70, 130], pesawat: [['jet_flyby_a.mp3', 'jet_flyby_b.mp3'], 60, 140] }, MANUSIA = ['gumam', 'pasar', 'angklung', 'gamelan-keraton', 'gamelan-ramayana', 'perak', 'sapu', 'genta'];
+const SESEKALI = { pengumuman: [['station_pa_indo.mp3'], 70, 130], pesawat: [['jet_flyby_a.mp3', 'jet_flyby_b.mp3'], 60, 140] }, MANUSIA = ['gumam', 'pasar', 'gamelan-keraton', 'gamelan-ramayana', 'perak', 'sapu', 'genta'];
 export const berkasSuara = k => (SESEKALI[k] ? SESEKALI[k][0] : [REKAMAN[k] ? `${REKAMAN[k]}.mp3` : `jogja/${k}.mp3`]);
 
 export class Suara {
@@ -41,7 +41,7 @@ export class Suara {
     const { K, detik, armada, cuacaKini: c, lalin, bencana } = this.app, n = K.now, h = detik / 3600, dekat = Math.max(0, 1 - n.d / 1700), malam = h < 5 || h > 18.3 ? 1 : 0, basah = c === 'hujan' ? 0.35 : c === 'badai' ? 0.08 : 1, gawat = bencana.aktif ? 0 : 1;
     const { s, redam } = racik(this.daftar, n.x, n.z, h, pasaran(this.app.saat).d, n.d), o = {}, tempat = Math.min(1, Object.values(s).reduce((a, q) => a + q[0], 0) * 1.6), deru = deruJalan(lalin.A, n.x, n.z, Math.min(220, n.d * 0.4)) * (1 - redam) * dekat;
     for (const k in s) o[k] = [s[k][0] * (MANUSIA.includes(k) ? basah * gawat : 1) * (/burung|perkutut|serangga|ayam/.test(k) ? basah * gawat : 1), s[k][1]];
-    o.jalan = [0.34 * Math.min(1, deru * 1.5), 1]; o.ramai = [0.26 * Math.max(0, deru - 0.45) / 0.55, 1]; const naik = (k, v) => { if (v > (o[k]?.[0] || 0)) o[k] = [v, o[k]?.[1] || 1]; };
+    o.jalan = [0.34 * Math.min(1, deru * 1.5) + 0.1 * Math.max(0, deru - 0.45) / 0.55, 1]; const naik = (k, v) => { if (v > (o[k]?.[0] || 0)) o[k] = [v, o[k]?.[1] || 1]; };
     if (!malam) naik('burung', 0.1 * dekat * (1 - deru) * (1 - tempat) * basah * gawat); if (h > 4.4 && h < 6.6 && this.app.peta.bangunan.length) naik('ayam', 0.14 * dekat * (1 - redam) * basah * gawat); naik('angin', 0.16 * Math.min(1, Math.max(0, n.d - 1100) / 1800)); o.hujan = [c === 'hujan' ? 0.42 : 0, 1]; o.badai = [c === 'badai' ? 0.62 : 0, 1];
     let ka = 0, an = 0, va = 0; for (const b of armada.ka) if (b.dalam && b.v > 1) ka = Math.max(ka, 1 - Math.hypot(b.x - n.x, b.z - n.z) / 380); for (const b of lalin.A) if (b.j === 'andong' && b.v > 0.4) { const v = 1 / (1 + ((b.x - n.x) ** 2 + (b.z - n.z) ** 2 + (n.d * 0.35) ** 2) / 1500); if (v > an) { an = v; va = b.v; } } o.kereta = [Math.max(0, ka) * dekat * 0.6, 1]; naik('andong', an * 0.4); if (an * 0.4 >= (o.andong?.[0] || 1)) o.andong[1] = Math.min(1.2, Math.max(0.8, va / 3.2));
     for (const [k, v] of this.app.raya?.suara() || []) naik(k, v * (/gumam|gamelan/.test(k) ? basah : 1));

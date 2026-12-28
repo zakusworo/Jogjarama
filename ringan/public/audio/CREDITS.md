@@ -1,15 +1,15 @@
 # Sounds of Jogjarama: sources and licences
 
-Most sounds were made for this project. Seventeen are edited excerpts of open-licensed field recordings that came with JakSim; each keeps the licence of its recording. Several were recorded outside Indonesia and only stand in for the sound of Yogyakarta.
+Most sounds were made for this project. Fifteen are edited excerpts of open-licensed field recordings that came with JakSim; each keeps the licence of its recording. Several were recorded outside Indonesia and only stand in for the sound of Yogyakarta.
 
 ## Sounds of places
 
 `ringan/public/audio/jogja/*.mp3`: **synthesis, not recordings**. Made for Jogjarama by `ringan/bake/suara.mjs` (seeded; needs ffmpeg), MIT like the code. What each one follows, and which places use it, is in `docs/research/yogya-sound.md`.
 
 - Water and air: `ombak-besar`, `ombak-teluk`, `ombak-karang`, `air`, `riak`, `angin`, `daun`, `pinus`, `kawah`.
-- Animals: `satwa` (siamang, peacock, parrots), `perkutut`, `ayam`, `sawah` (frogs, crickets), `serangga-siang`.
+- Animals: `burung` (sparrows, bulbuls), `satwa` (siamang, peacock, parrots), `perkutut`, `ayam`, `sawah` (frogs, crickets), `serangga-siang`.
 - People and work: `gumam`, `perak`, `sapu`, `andong`, `jeep`, `perahu`, `apron`.
-- Instruments: `gamelan-keraton`, `gamelan-ramayana`, `angklung`, `bedug`, `genta`. The tunes were made for this project and quote no existing piece.
+- Instruments: `gamelan-keraton`, `gamelan-ramayana`, `bedug`, `genta`. The tunes were made for this project and quote no existing piece.
 
 ## Robot battle
 
@@ -26,10 +26,8 @@ Most sounds were made for this project. Seventeen are edited excerpts of open-li
 |---|---|---|---|
 | `station_pa_indo.mp3` | Wikimedia Commons: *Train Announcement in Indonesia - Kereta Api Argo Muria.ogg* by Germartin1 | CC BY-SA 4.0 | [file](https://commons.wikimedia.org/wiki/File:Train_Announcement_in_Indonesia_-_Kereta_Api_Argo_Muria.ogg) |
 | `reg_market.mp3` | Radio Aporee (`aporee_71968_84053`): *Audiowalk on Malioboro Street, Yogyakarta, Indonesia* by Eric Desjeux | CC BY / Radio Aporee | [file](https://archive.org/download/aporee_71968_84053/EricDesjeuxMalioboro250120.mp3) |
-| `reg_street_indo.mp3` | Radio Aporee (`aporee_53865_61583`): *Rail line & roadside vendors, Jl. Raya Gelam, Sidoarjo, East Java, Indonesia* by Xavier Vochelle | CC BY 3.0 | [file](https://archive.org/download/aporee_53865_61583/Gacang.mp3) |
 | `rain_storm.mp3` | Radio Aporee (`aporee_68718_79710`): *Heavy monsoon rainstorm, Seminyak, Bali, Indonesia* | CC / Radio Aporee | [file](https://archive.org/download/aporee_68718_79710/062425201550VillaPinoSeminyakrainstorm.mp3) |
 | `reg_city_traffic.mp3` | Radio Aporee (`aporee_22888_26583`): Asian arterial street traffic & scooters | CC / Radio Aporee | [file](https://archive.org/download/aporee_22888_26583/SoundMap201405041.mp3) |
-| `reg_park_birds.mp3` | Radio Aporee (`aporee_45088_51223`): Da'an Forest Park subtropical urban birdsong | CC / Radio Aporee | [file](https://archive.org/download/aporee_45088_51223/soundmap201906281.mp3) |
 | `train_station_amb.mp3` | Radio Aporee (`aporee_19606_22770`): Zhongli Station platform ambience | CC / Radio Aporee | [file](https://archive.org/download/aporee_19606_22770/SoundMap2013091616.mp3) |
 | `train_rail_indo.mp3` | Radio Aporee (`aporee_31411_36098`): Heavy exterior steel train passing bridge | CC / Radio Aporee | [file](https://archive.org/download/aporee_31411_36098/150720001RD01.mp3) |
 | `rain_light.mp3` | Wikimedia Commons: Steady light rain. Recorded in Bourne Woods, UK. | CC BY-SA 4.0 | [file](https://upload.wikimedia.org/wikipedia/commons/b/ba/Bourne_woods_rain_2020-05-10_0757.mp3) |

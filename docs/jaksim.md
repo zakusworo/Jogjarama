@@ -42,6 +42,6 @@ Used by `scripts/yogya/` to turn OpenStreetMap data into a map:
 
 - `scripts/expand_jaksel_osm.py`
 
-Seventeen sound recordings also came through JakSim. They have licences of their own, listed in [ringan/public/audio/CREDITS.md](../ringan/public/audio/CREDITS.md).
+Fifteen sound recordings also came through JakSim. They have licences of their own, listed in [ringan/public/audio/CREDITS.md](../ringan/public/audio/CREDITS.md).
 
 When you replace one of these files, take it off this list; `tests/project.test.mjs` compares the list with the files.
