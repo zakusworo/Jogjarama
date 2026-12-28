@@ -1,0 +1,8 @@
+{
+  "catatan": "Hospitals that send ambulances in the simulation: OpenStreetMap id of a building and the name shown. Names come from the map data, except PKU Muhammadiyah, which is INFERRED from its published address on Jalan KH Ahmad Dahlan. Eye, dental, ear, surgery and maternity hospitals are left out.",
+  "kota": [["w263939034", "RSUP Dr. Sardjito"], ["w783799127", "RS Panti Rapih"], ["w123595182", "RS Bethesda"], ["w1091846699", "RS PKU Muhammadiyah Yogyakarta"], ["w591938608", "RS Ludira Husada Tama"], ["w396468395", "RS Pratama"], ["w594852358", "RSUD Kota Yogyakarta"], ["w120838420", "RSU Veteran Patmasuri"]],
+  "kalasan": [["w491025622", "RS Bhayangkara"]],
+  "monjali": [["w362012822", "RSKB Sinduadi"]],
+  "merapi": [["w261190301", ""]],
+  "sermo": [["w886227366", "Puskesmas Kokap II"]]
+}

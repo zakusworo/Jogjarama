@@ -8,6 +8,8 @@ import { MAKHLUK } from '../ringan/src/makhluk.js';
 import { berikutnya, berjalan, jamTeks, kedatangan, Lintasan, posisi, susunLayanan } from '../ringan/src/angkutan.js';
 import { Lalin, ramai } from '../ringan/src/lalin.js';
 import { Lapangan, SELANG } from '../ringan/src/lapangan.js';
+import { cariRute } from '../ringan/src/ambulans.js';
+import { bentur, Kecelakaan, sentuh, TAHAP } from '../ringan/src/kecelakaan.js';
 import { bagianLari, Pejalan, ramaiOrang, trotoar } from '../ringan/src/pejalan.js';
 import { bentukBurung } from '../ringan/src/burung.js';
 import { baling, helikopter, jet } from '../ringan/src/pesawat.js';
@@ -160,7 +162,7 @@ test('cars are finite, face outward and get lighter with distance', () => {
     let salah = 0; const depan = Math.max(...h.P.map(p => p[0])), belakang = Math.min(...h.P.map(p => p[0]));
     for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [0, 1, 2].map(q => h.P[I[i + q]]), u = b.map((v, q) => v - a[q]), w = c.map((v, q) => v - a[q]), f = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], n = [0, 1, 2].map(q => h.N[I[i]][q] + h.N[I[i + 1]][q] + h.N[I[i + 2]][q]), l = Math.hypot(...f), X = [a[0], b[0], c[0]]; if (f[0] * n[0] + f[1] * n[1] + f[2] * n[2] < -1e-12 || l > 1e-6 && (Math.min(...X) > depan - 0.03 && f[0] / l < -0.5 || Math.max(...X) < belakang + 0.03 && f[0] / l > 0.5)) salah++; }
     assert.equal(salah, 0, `${k} ${r}: triangles that face the wrong way`); const X = [], Y = [], Z = []; for (let i = 0; i < P.length; i += 3) { X.push(P[i]); Y.push(P[i + 1]); Z.push(P[i + 2]); }
-    const u = V => Math.max(...V) - Math.min(...V); assert.ok(u(X) > 3.4 && u(X) < 5.6 && u(Y) > 1.3 && u(Y) < 2.1 && u(Z) > 1.6 && u(Z) < 2.4 && Math.abs(Math.min(...Y)) < 0.05, `${k} ${r}: ${[u(X), u(Y), u(Z)].map(v => v.toFixed(2))}`); } }
+    const u = V => Math.max(...V) - Math.min(...V); assert.ok(u(X) > 3.4 && u(X) < 5.6 && u(Y) > 1.3 && u(Y) < (k === 'ambulans' ? 2.4 : 2.1) && u(Z) > 1.6 && u(Z) < 2.4 && Math.abs(Math.min(...Y)) < 0.05, `${k} ${r}: ${[u(X), u(Y), u(Z)].map(v => v.toFixed(2))}`); } }
 });
 
 test('parts on walls: same input, same boxes; none where a neighbour stands', () => {
@@ -410,4 +412,30 @@ test('the detail level drops when frames are slow, rises when they are fast, and
   const g = new Mutu(); jalan(g, 16.7, 10); let ganti = 0; for (let t = 0; t < 600000;) { const ms = g.nama === 'tinggi' ? 22 : 16.7; ganti += g.catat(ms); t += ms; } assert.ok(ganti <= 14, `${ganti} changes in ten minutes on a device that can only just not hold the high level`);
   const p = new Mutu('sedang'); assert.equal(jalan(p, 60, 60), 0); assert.equal(p.nama, 'sedang', 'a chosen level stays'); const h = new Mutu(); jalan(h, 16, 6); assert.equal(h.catat(9000), false); jalan(h, 16, 1); assert.equal(h.nama, 'tinggi', 'coming back to the tab is not a slow frame'); assert.equal(new Mutu('apa').pilihan, 'otomatis');
   for (const k of ['rinci', 'kecil', 'pohon']) assert.ok(URUTAN.every((n, i) => !i || MUTU[n][k] > MUTU[URUTAN[i - 1]][k]), k); assert.deepEqual(MUTU.tinggi, { kasar: 1, rinci: 1, kecil: 1, pohon: 520 }, 'high is the full picture');
+});
+
+test('a collision keeps the momentum, and boxes that do not touch have none', () => {
+  const benda = (x, z, a, vx, vz, m) => ({ x, z, ux: Math.cos(a), uz: Math.sin(a), len: 4.4, lb: 1.8, m, I: m * 1.9, vx, vz, w: 0 }), a = benda(0, 0, 0, 9, 0, 1250), b = benda(4, 0.4, 0.9, 0, 2, 300), n = sentuh(a, b); assert.ok(n && n.nx > 0.5); assert.equal(sentuh(a, benda(9, 0, 0, 0, 0, 1)), null);
+  const p = q => [q.m * q.vx, q.m * q.vz], s0 = [0, 1].map(i => p(a)[i] + p(b)[i]), e = () => [a, b].reduce((s, q) => s + q.m * (q.vx ** 2 + q.vz ** 2) / 2 + q.I * q.w ** 2 / 2, 0), e0 = e(), [da, db] = bentur(a, b, n); [0, 1].forEach(i => assert.ok(Math.abs(p(a)[i] + p(b)[i] - s0[i]) < 1e-6)); assert.ok(e() < e0, 'a crash gains no energy'); assert.ok(db > da * 3, 'the light one is thrown'); assert.deepEqual(bentur(a, b, n), [0, 0], 'they part');
+});
+
+test('the ambulance takes the quickest way, by streets that are open and in their direction', () => {
+  // Two ways from joint 0 to joint 3: straight over 1, one-way against it, or round over 2
+  const peta = o => ({ simpul: [0, 0, 0, 400, 0, 0, 200, 600, 0, 800, 0, 0], ruas: [[0, 1, 3, 70, 1, o, 1, [], 0, null], [1, 3, 3, 70, 1, 0, 2, [], 0, null], [0, 2, 3, 70, 1, 0, 3, [], 0, null], [2, 3, 3, 70, 1, 0, 4, [], 0, null]], jalan: ['', 'A', 'B', 'C', 'D'] }), L = new Lalin(peta(0)), dari = [{ nama: 'RS', e: L.E[0], s: 20 }], ke = { e: L.E[1], s: 100 }, lewat = r => r.jalur.map(([e, d]) => L.nama[e.n] + d).join(' ');
+  const r = cariRute(L, dari, ke); assert.equal(lewat(r), 'A0 B0'); assert.equal(r.s0, 20); assert.equal(r.s1, 100); L.E[0].putus = true; assert.equal(cariRute(L, dari, ke), null, 'cut off'); L.E[0].putus = false; L.E[1].putus = true; assert.equal(cariRute(L, dari, ke), null); L.E[1].putus = false;
+  const balik = cariRute(L, [{ e: L.E[1], s: 100, d: 1 }], { e: L.E[0], s: 20 }); assert.equal(lewat(balik), 'B1 A1'); const S = new Lalin(peta(1)), b = cariRute(S, [{ e: S.E[1], s: 100 }], { e: S.E[0], s: 20 }); assert.equal(b.jalur.at(-1)[1], 0, 'never against a one-way street'); assert.ok(b.jalur.some(([e]) => S.nama[e.n] === 'C'));
+});
+
+test('drivers who do not pay attention crash, an ambulance comes for the injured, and the street is cleared', () => {
+  const P = JSON.parse(baca('kota', 'peta.json.gz')), L = new Lalin(P, { seed: 3 }), W = new Pejalan(L, null, { seed: 4 }), X = new Kecelakaan(L, W, { rumahSakit: P.rumahSakit, slab: P.slab, seed: 5 }), at = [6300, 0], C = [[...at, 500]]; assert.ok(X.RS.length >= 7); assert.ok(X.RS.every(q => q.e.k < 7)); X.atur('sering'); let tindih = 0; const tahap = new Map(), jenis = new Set(); X.kabar = K => { jenis.add(K.jenis); (tahap.get(K.id) || tahap.set(K.id, []).get(K.id)).push(K.tahap); }; let lompat = 0, tiba = 0, tembus = 0, hilang = 0, gerakAmb = new Map();
+  for (let t = 0; t < 540; t += 0.12) { L.langkah(0.12, 36000 + t, C, 330, null, W.diJalan()); W.langkah(0.12, 10, [...at, 240], 130, null, { kendaraan: L.A }); X.langkah(0.12, C);
+    for (const q of L.rongsok) for (const b of L.A) if (b.ux !== undefined && Math.abs(b.x - q.x) + Math.abs(b.z - q.z) < 10 && Math.abs(b.y - (q.y || 0)) < 2 && (sentuh(b, q)?.d || 0) > 0.3) tindih += 0.12;
+    for (const a of X.A) { const q = gerakAmb.get(a.id); if (q && Math.hypot(q[0] - a.x, q[1] - a.z) > 20 * 0.12 + 0.6) lompat++; gerakAmb.set(a.id, [a.x, a.z]); tembus = Math.max(tembus, a.terobos); if (a.keadaan === 'menolong') { tiba++; assert.ok(Math.hypot(a.x - a.K.x, a.z - a.K.z) < 60); } } for (const K of X.K) for (const p of K.orang) { assert.ok(Number.isFinite(p.x + p.y + p.z + p.ry)); if (p.keadaan === 'rebah' && p.luka && p.t > 420) hilang++; } }
+  const urut = [...tahap.values()]; assert.ok(X.jumlah >= 3, `${X.jumlah} accidents`); assert.ok(tiba > 0, 'the ambulance arrives'); assert.ok(urut.some(u => u.join() === TAHAP.join()), 'one runs from beginning to end'); for (const u of urut) { const i = u.map(k => TAHAP.indexOf(k)); assert.ok(i.every((v, j) => !j || v > i[j - 1]), u.join()); } assert.equal(lompat, 0, 'the ambulance does not jump'); assert.ok(tembus <= 1); assert.equal(hilang, 0, 'nobody is forgotten'); assert.ok(tindih < 40, `vehicles stand in a wreck or in somebody for ${tindih.toFixed(0)} s`);
+  X.kosongkan(); assert.equal(L.rongsok.length, 0); assert.ok(L.E.every(e => !e.rintang)); const n = X.jumlah; X.atur('mati'); for (let t = 0; t < 60; t += 0.12) { L.langkah(0.12, 40000 + t, C, 330, null); X.langkah(0.12, C); } assert.equal(X.jumlah, n, 'none when switched off');
+});
+
+test('traffic passes a wreck in its lane and is not removed while it waits', () => {
+  const L = new Lalin({ simpul: [0, 0, 0, 1600, 0, 0], ruas: [[0, 1, 2, 80, 1, 0, 1, [], 0, null]], jalan: ['', 'Jalan Lurus'] }, { seed: 6 }), q = { x: 400, z: -2, y: 0, ux: 1, uz: 0, len: 4.4, lb: 1.8 }; q.b = { id: -1 }; L.rongsok = [q]; L.pasangRintang(q); assert.equal(L.E[0].rintang.length, 1); let lewat = 0, tindih = 0, buntu = 0, n = 0; const sudah = new Set();
+  for (let t = 0; t < 400; t += 0.12) { L.langkah(0.12, 36000 + t, [[400, 0, 380]], 34, null); for (const b of L.A) { n++; if (sentuh({ ...b, len: b.len - 0.4, lb: b.lb - 0.2 }, q)) tindih++; if (b.ux > 0.5 && b.x > 420 && b.lewat0) sudah.add(b.id); if (b.ux > 0.5 && b.x < 380) b.lewat0 = true; buntu = Math.max(buntu, b.tunggu); } } lewat = sudah.size; assert.ok(lewat > 12, `${lewat} passed`); assert.ok(buntu < 90, `longest wait ${buntu}`); assert.ok(tindih / n < 0.004, `${tindih} of ${n} touch it`); L.angkatRintang(q); assert.ok(!L.E[0].rintang);
 });

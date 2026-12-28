@@ -66,3 +66,4 @@ Street noise followed the number of vehicles on the whole map. The city map alwa
 15. https://jogja.antaranews.com/berita/718799/gunungkidul-gelar-memetri-jaladri-tingkatkan-konsumsi-ikan
 16. https://www.orami.co.id/magazine/hutan-pinus-pengger
 17. https://www.liputan6.com/jadwal-sholat/kota-yogyakarta/2026/12
+- The siren of the ambulance and the sound of a collision are made in the browser from oscillators and noise. The siren rises and falls about once in three seconds; it is a general wail (INFERRED), not a copy of a recorded Indonesian siren.

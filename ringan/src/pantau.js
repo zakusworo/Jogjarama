@@ -1,8 +1,8 @@
 import { berikutnya, jamTeks, kedatangan } from './angkutan.js';
 import { T } from './bahasa.js';
-import { daftar, el, ikon, tombol, tulis, warnaKode } from './unsur.js';
+import { daftar, el, ikon, pilihan, tombol, tulis, warnaKode } from './unsur.js';
 
-const NAMA_KA = { krl: 'KRL', bandara: 'YIA', prameks: 'PRM', jarakjauh: 'KA' }, TAB = ['bus', 'ka', 'halte', 'simpang', 'udara'];
+const NAMA_KA = { krl: 'KRL', bandara: 'YIA', prameks: 'PRM', jarakjauh: 'KA' }, TAB = ['bus', 'ka', 'halte', 'simpang', 'insiden', 'udara'];
 export const kode = lay => lay.bus ? lay.r.ref || 'TJ' : NAMA_KA[lay.jenis];
 /** Where a line goes, without its number or the word for its operator. */
 export const tujuan = lay => (lay.r.ke || lay.r.nama.split('→').pop().trim()).replace(/^(Stasiun )?Yogyakarta International Airport.*/, 'Bandara YIA');
@@ -10,6 +10,8 @@ export const judul = lay => lay.jenis !== 'jarakjauh' ? tujuan(lay) : lay.r.nama
 export const sisaTeks = s => (s < 15 ? T('kini') : s < 55 ? `${Math.round(s / 10) * 10} ${T('dtk')}` : `${Math.max(1, Math.round(s / 60))} ${T('mnt')}`);
 const jauh = d => (d < 950 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`), urut = (a, b) => a.localeCompare(b, 'id', { numeric: true });
 
+/** Hospital of an ambulance, in words. */
+export const namaRS = a => (a.rs ? a.rs.nama || T('rsTanpaNama') : T('rsLuar'));
 /** One list of stops out of the stops of every line: name, place and the lines that call there. */
 export function susunPerhentian(layanan, peta, lalin) {
   const [X0, Z0, X1, Z1] = peta.slab, P = [], q = [];
@@ -61,6 +63,17 @@ export class Pantau {
     if (this.papan) { const p = this.papan; if (!this.badan) { this.badan = el('div'); this.kaki = el('p', { class: 'kosong' }); this.isi.replaceChildren(el('div', { class: 'baris-judul' }, el('h3', { teks: p.n }), tombol({ teks: T('semuaHalte'), onclick: () => this.buka('halte') })), this.badan, this.kaki); } tulis(this.ringkas, T('papanTiba')); const n = this.isiPapan(this.badan, p, detik); tulis(this.kaki, n ? T(p.bus ? 'jadwal' : 'jadwalKa') : T('kosongTiba')); return; }
     if (!this.badan) { this.badan = el('div'); this.isi.replaceChildren(this.badan); } tulis(this.ringkas, T('dekatSini'));
     daftar(this.badan, [...perhentian].sort((a, b) => this.jarak(a) - this.jarak(b)).slice(0, 25), p => p.i, () => this.baris(p => { this.app.pergi(p.x, p.z, 260); this.buka('halte', p); }), (r, p) => { const w = [...p.ref]; r.k.style.cssText = warnaKode(w[0][1]); tulis(r.k, w[0][0]); tulis(r.a, p.n); tulis(r.b, w.map(q => q[0]).sort(urut).join(', ')); tulis(r.c, jauh(this.jarak(p))); });
+  }
+  /** Accidents: how often, one on request, and what goes on at each. All of it is invented. */
+  insiden() {
+    const { app } = this, X = app.armada.celaka; if (!this.badan) {
+      this.badan = el('div'); this.kaki = el('p', { class: 'kosong' }); this.pesan = el('p', { class: 'catatan', role: 'status' }); this.isi.replaceChildren(this.badan, this.kaki, el('section', { class: 'isi' }, tombol({ class: 'utama', teks: T('picu'), onclick: () => { app.picuInsiden(); this.segar(); } }), this.pesan), el('section', { class: 'isi' }, el('h3', { teks: T('seringnya') }), pilihan('celaka', ['mati', 'jarang', 'sering'].map(k => [k, T(`c-${k}`)]), X.mode, v => app.aturCelaka(v)), el('p', { class: 'catatan', teks: T(X.RS.length ? 'insidenI' : 'insidenL') })));
+    }
+    const D = [...X.K].reverse().flatMap(K => [{ K, id: K.id }, ...(K.amb && !K.amb.pulang ? [{ K, a: K.amb, id: K.amb.id }] : [])]), lama = X.A.filter(a => !X.K.includes(a.K)).map(a => ({ K: a.K, a, id: a.id })), n = X.K.filter(K => K.tahap !== 'selesai').length; this.hitung(n, 'insidenKini'); tulis(this.kaki, D.length + lama.length ? '' : T('kosongInsiden')); this.kaki.hidden = !!(D.length + lama.length); tulis(this.pesan, T(app.pesanInsiden() || '') || ''); this.pesan.hidden = !app.pesanInsiden();
+    daftar(this.badan, [...D, ...lama], d => d.id, () => this.baris(d => (d.a ? app.ikutiAmbulans(d.a.id) : app.keInsiden(d.K))), (r, { K, a }) => {
+      const g = a ? 'ambulans' : 'celaka'; if (r._g !== g) { r._g = g; r.k.replaceChildren(ikon(g)); r.k.style.cssText = '--w:var(--dasar2);--t:var(--tinta)'; } const luka = K.orang.filter(p => p.luka).length;
+      if (a) { tulis(r.a, T('ambulans')); tulis(r.b, T(`am-${a.keadaan}`, namaRS(a))); const jalan = /siap|menuju|membawa/.test(a.keadaan); tulis(r.c, jalan ? sisaTeks(a.sisa) : ''); tulis(r.d, jalan && a.keadaan !== 'siap' ? jauh(a.meter) : ''); } else { tulis(r.a, K.nama || T('tanpaJalan')); tulis(r.b, `${T(`ct-${K.tahap === 'terjadi' && !luka && K.t > 5 ? 'ringan' : K.tahap}`)}, ${T(`kc-${K.jenis}`).toLowerCase()}`); tulis(r.c, luka ? T('korbanLuka', luka) : ''); tulis(r.d, jauh(this.jarak(K))); }
+    });
   }
   /** Aircraft at the airport now, then the next landings and take-offs. All of it is simulated. */
   udara() {

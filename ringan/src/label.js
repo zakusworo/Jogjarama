@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { T } from './bahasa.js';
 import { kode } from './pantau.js';
 import { el, tulis, warnaKode } from './unsur.js';
 
@@ -31,6 +32,7 @@ export class Label {
   segar(t) {
     if (!this.on2) return; const { K, armada, W, H, kiri, atas } = this.app, c = K.c, o = [0, 0], n = K.now; if (t - this.t > 240) { this.t = t; this.pilih(); } for (const [a, e] of this.on) { const v = this.layar(a.x, a.y, a.z, c, o); e.style.transform = v ? this.letak(a, o) : 'translate(-999px,0)'; }
     const ada = new Set(), f = this.app.cctv?.S && this.app.cctv.e.getBoundingClientRect(), F = f && [f.left - kiri - 20, f.top - atas, f.right - kiri + 20, f.bottom - atas + 20]; if (n.d < 2600) for (const list of [armada.ka, armada.bus]) for (const b of list) { if (!b.dalam || ada.size > 45 || Math.abs(b.x - n.x) + Math.abs(b.z - n.z) > n.d * 3) continue; if (!this.layar(b.x, (b.y || 0) + (b.lay.bus ? 5 : 7), b.z, c, o) || o[0] < 0 || o[1] < 0 || o[0] > W || o[1] > H || F && o[0] > F[0] && o[0] < F[2] && o[1] > F[1] && o[1] < F[3] || this.tutup?.some(q => o[0] > q[0] && o[0] < q[2] && o[1] > q[1] && o[1] < q[3])) continue; ada.add(b.id); let e = this.tag.get(b.id); if (!e) { this.tag.set(b.id, e = this.e.appendChild(el('button', { class: 'tag', gaya: warnaKode(b.lay.warna), tabindex: '-1', onclick: () => this.app.ikuti(b.id) }))); tulis(e, kode(b.lay)); } e._o = [o[0], o[1]]; e.style.transform = `translate(${o[0].toFixed(1)}px,${o[1].toFixed(1)}px) translate(-50%,-100%)`; }
+    if (n.d < 2600) for (const [L, k, klik] of [[armada.celaka.K, 'insidenT', q => this.app.keInsiden(q)], [armada.celaka.A, 'ambulans', q => this.app.ikutiAmbulans(q.id)]]) for (const q of L) { if (q.tahap === 'selesai' || q.tahap === 'bubar' || !this.layar(q.x, (q.y || 0) + (k === 'ambulans' ? 4 : 5), q.z, c, o) || o[0] < 0 || o[1] < 0 || o[0] > W || o[1] > H) continue; ada.add(q.id); let e = this.tag.get(q.id); if (!e) this.tag.set(q.id, e = this.e.appendChild(el('button', { class: 'tag', gaya: warnaKode('#b3261e'), tabindex: '-1', onclick: () => klik(q) }))); tulis(e, T(k)); e._o = [o[0], o[1]]; e.style.transform = `translate(${o[0].toFixed(1)}px,${o[1].toFixed(1)}px) translate(-50%,-100%)`; }
     for (const [id, e] of this.tag) if (!ada.has(id)) { e.remove(); this.tag.delete(id); }
   }
 }

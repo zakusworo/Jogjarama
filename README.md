@@ -38,7 +38,7 @@ The Transport page lists every Trans Jogja bus on the map with its next stop, sp
 
 ### Look closer at the street
 
-Four kinds of motorcycle carry one, two or three people, and some are online motorcycle taxis. People walk along the pavement, alone or in pairs, stop to talk, and wait for a gap before they cross. Runners and cyclists are out early in the morning and before sunset. Click anyone in the inspector to see who it is and how fast they go.
+Four kinds of motorcycle carry one, two or three people, and some are online motorcycle taxis. People walk along the pavement, alone or in pairs, stop to talk, and wait for a gap before they cross. Runners and cyclists are out early in the morning and before sunset. Now and then someone does not pay attention and there is a collision: an ambulance comes from the nearest hospital on the map, and traffic makes way. You can switch that off on the Transport page. Click anyone in the inspector to see who it is and how fast they go.
 
 | | |
 |---|---|
@@ -143,7 +143,7 @@ The city map is 5.75 x 7.8 km, with 157,908 buildings and 13,755 stretches of st
 | From photographs | The look of the landmarks. Sources and guesses are in the [city](docs/research/yogya-landmarks.md) and [province](docs/research/diy-landmarks.md) dossiers |
 | Computed | Where each bus should be now, from its route and interval. This is not GPS |
 | Estimated | Most heights, and everything about ordinary buildings except their outline |
-| Simulated or invented | Street traffic, delays, train times, light timing, flights, weather, people, animals, street lamps, celebrations, disasters and their damage |
+| Simulated or invented | Street traffic, accidents and ambulances, delays, train times, light timing, flights, weather, people, animals, street lamps, celebrations, disasters and their damage |
 
 People on the street have no homes or jobs, buildings have no interiors, and the city map is flat. Hills are drawn only on the maps outside it.
 

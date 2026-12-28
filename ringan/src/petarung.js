@@ -10,13 +10,14 @@ const R3 = Math.random, TAU = 2 * Math.PI, jepit = (v, a = 0, b = 1) => Math.min
 const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), K = new THREE.Vector3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ');
 
 export class Petarung {
-  constructor(app, H, x, z) { Object.assign(this, { app, H, x, z, y: 0, yaw: 0, lx: 0, lz: 0, poros: 0.5, vx: 0, vz: 0, hp: 1, umur: 0, done: false, hadap: null, laju: 1, wy: 0, luar: null }); this.dasar = app.K.tinggi(x, z); this.goyang = 0; }
+  constructor(app, H, x, z) { Object.assign(this, { app, H, x, z, y: 0, yaw: 0, lx: 0, lz: 0, poros: 0.5, vx: 0, vz: 0, hp: 1, umur: 0, done: false, hadap: null, laju: 1, wy: 0, luar: null, tolakX: 0, tolakZ: 0 }); this.dasar = app.K.tinggi(x, z); this.goyang = 0; }
   /** Turns towards a point, at most `w` radians a second, gaining and losing speed on the way. */
   putar(x, z, dt, w = 1.5) { const d = beda(this.yaw, Math.atan2(x - this.x, z - this.z)); this.wy += (jepit(d * 3.4, -w, w) - this.wy) * (1 - Math.exp(-dt * 9)); this.yaw += this.wy * dt; return Math.abs(d); }
-  dorong(dx, dz, v) { const l = Math.hypot(dx, dz) || 1; this.vx += dx / l * v; this.vz += dz / l * v; }
+  /** A shove: the speed comes within a tenth of a second, not at once. */
+  dorong(dx, dz, v) { const l = Math.hypot(dx, dz) || 1; this.tolakX += dx / l * v; this.tolakZ += dz / l * v; }
   step(dt) {
-    this.umur += dt; const k = Math.exp(-3.2 * dt); this.x += this.vx * dt; this.z += this.vz * dt; this.vx *= k; this.vz *= k; if (!this.luar) { const [X0, Z0, X1, Z1] = this.app.peta.slab; this.x = jepit(this.x, X0 + 40, X1 - 40); this.z = jepit(this.z, Z0 + 40, Z1 - 40); }
-    this.dasar += (this.app.K.tinggi(this.x, this.z) - this.dasar) * Math.min(1, dt * 3); if (this.hadap) this.putar(this.hadap.x, this.hadap.z, dt); else this.wy = 0; this.goyang *= Math.exp(-4 * dt); this.gerak?.(dt);
+    this.umur += dt; const k = Math.exp(-3.2 * dt), j = 1 - Math.exp(-dt * 24), jx = this.tolakX * j, jz = this.tolakZ * j; this.vx += jx; this.vz += jz; this.tolakX -= jx; this.tolakZ -= jz; this.x += this.vx * dt; this.z += this.vz * dt; this.vx *= k; this.vz *= k; if (!this.luar) { const [X0, Z0, X1, Z1] = this.app.peta.slab; this.x = jepit(this.x, X0 + 40, X1 - 40); this.z = jepit(this.z, Z0 + 40, Z1 - 40); }
+    this.dasar += (this.app.K.tinggi(this.x, this.z) - this.dasar) * Math.min(1, dt * 3); if (this.hadap) this.putar(this.hadap.x, this.hadap.z, dt); else { this.wy *= Math.exp(-9 * dt); this.yaw += this.wy * dt; } this.goyang *= Math.exp(-4 * dt); this.gerak?.(dt);
   }
   arahKe(o) { return Math.atan2(o.x - this.x, o.z - this.z); }
   jarak(o) { return Math.hypot(o.x - this.x, o.z - this.z); }
@@ -27,7 +28,7 @@ export class Petarung {
 /** A fighter with a rigged body (raga.js). */
 class Bertulang extends Petarung {
   /** `langkah`: metres per height the walk covers in a second at its own speed. */
-  tubuh(model, opsi, langkah) { this.raga = new Raga(model, opsi); this.root = new THREE.Group(); this.root.add(this.raga.akar); this.raga.injak = (x, z) => this.injak?.(x, z); this.langkah = langkah; this.gas = this.mau = 0; this.sisa = 0; this.pijar = 1; this.W = { q: new THREE.Quaternion(), tinggi: (x, z) => this.app.K.tinggi(x, z) - this.dasar - this.y }; this.main('siaga', { ulang: true, campur: 0 }); }
+  tubuh(model, opsi, langkah) { this.raga = new Raga(model, opsi); this.root = new THREE.Group(); this.root.add(this.raga.akar); this.raga.injak = (x, z) => this.injak?.(x, z); this.langkah = langkah; this.gas = this.vgas = this.mau = 0; this.sisa = 0; this.pijar = 1; this.W = { q: new THREE.Quaternion(), tinggi: (x, z) => this.app.K.tinggi(x, z) - this.dasar - this.y }; this.main('siaga', { ulang: true, campur: 0 }); }
   /** A new motion ends the walk that led to it. */
   main(nama, o) { if (nama !== 'jalan') this.mau = 0; this.raga.main(nama, typeof o === 'number' ? { laju: o } : o); }
   get nama() { return this.raga.nama; }
@@ -39,12 +40,12 @@ class Bertulang extends Petarung {
   lama(nama) { return this.raga.panjang(nama) / this.laju; }
   siaga() { this.main('siaga', { ulang: true, campur: 0.4 }); }
   /** Puts the fighter somewhere else at once, without steps in between. */
-  pindah(x, z, yaw) { Object.assign(this, { x, z, yaw, wy: 0, gas: 0, vx: 0, vz: 0 }); this.dasar = this.app.K.tinggi(x, z); this.raga.lompat(); }
+  pindah(x, z, yaw) { Object.assign(this, { x, z, yaw, wy: 0, gas: 0, vgas: 0, vx: 0, vz: 0, tolakX: 0, tolakZ: 0 }); this.dasar = this.app.K.tinggi(x, z); this.raga.lompat(); }
   goyah() { this.main(this.raga.D.G.goyah ? 'goyah' : 'siaga', { ulang: true, campur: 0.5 }); }
   /** Walks while it is called; 1 is a brisk walk, less than 0 walks backwards. */
   jalan(maju) { this.mau = maju; }
   gerak(dt) {
-    this.gas += (this.mau - this.gas) * (1 - Math.exp(-dt * (this.mau ? 4 : 9))); if (this.mau && this.nama !== 'jalan') this.main('jalan', { ulang: true, campur: 0.4 }); if (Math.abs(this.gas) > 0.01) { const v = this.langkah * this.H * this.laju * this.gas * dt; this.x += Math.sin(this.yaw) * v; this.z += Math.cos(this.yaw) * v; } if (this.nama === 'jalan') { this.raga.cepat = this.gas; if (!this.mau && Math.abs(this.gas) < 0.06) this.siaga(); } this.mau = 0;
+    { const w = this.mau ? 7 : 13, n = Math.max(1, Math.ceil(dt * 60)), h = dt / n; for (let i = 0; i < n; i++) { this.vgas += (w * w * (this.mau - this.gas) - 2 * w * this.vgas) * h; this.gas += this.vgas * h; } } if (this.mau && this.nama !== 'jalan') this.main('jalan', { ulang: true, campur: 0.4 }); if (Math.abs(this.gas) > 0.01) { const v = this.langkah * this.H * this.laju * this.gas * dt; this.x += Math.sin(this.yaw) * v; this.z += Math.cos(this.yaw) * v; } if (this.nama === 'jalan') { this.raga.cepat = this.gas; if (!this.mau && Math.abs(this.gas) < 0.06) this.siaga(); } this.mau = 0;
     this.raga.maju(dt * (this.tepat ? 1 : this.laju)); this.sisa += dt;
   }
   render() {

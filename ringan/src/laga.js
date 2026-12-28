@@ -3,7 +3,7 @@ import { AKHIR, cocok, LAWAN, pilihAkhir, ROBOT } from './akhir.js';
 import { antara, API, BIRU, Efek, R3 } from './efek.js';
 import { ceraikan, gabungkan, sudutGabung } from './gabung.js';
 import { ADEGAN_TIBA, pilihTiba, raung, sudutTiba } from './kedatangan.js';
-import { beda, buatSinar, ease, Kapal, Kaiju, Robot, Tripod } from './petarung.js';
+import { beda, buatSinar, ease, jepit, Kapal, Kaiju, Robot, Tripod } from './petarung.js';
 import { SuaraLaga } from './suara-laga.js';
 import { Z } from './zarah.js';
 
@@ -31,7 +31,11 @@ export class Laga extends Efek {
   maju(dt) {
     this.bunyi.jeda(!dt); if (!dt) return; for (const p of this.L) for (const s of p.sinarL || [p.sinar]) if (s) s.visible = false; this.sinarR.visible = this.garis.visible = false; this.pancaran.length = 0;
     if (this.jenis === 'piring') this.hidup.forEach((p, i) => { if (p.sibuk) return; const a = this.t * 0.55 + i * 2.1, r = (0.95 + 0.14 * i) * this.H; p.tuju = [this.R.x + Math.cos(a) * r, (0.82 + 0.16 * Math.sin(this.t * 0.9 + i * 2)) * this.H, this.R.z + Math.sin(a) * r]; p.cepat = 1.1; });
-    super.maju(dt);
+    this.edari(dt); super.maju(dt);
+  }
+  /** Two who stand and wait circle each other a little; their feet take the steps by themselves. */
+  edari(dt) {
+    const { R, m, H } = this, diam = p => p.raga && !p.hilang && !p.tewas && p.nama === 'siaga' && p.y < 1 && p.hadap && Math.abs(p.gas) < 0.1, l = R.jarak(m); this.putaran ||= [0, 0]; [R, m].forEach((p, i) => { const o = i ? R : m, mau = this.jenis === 'kaiju' && !this.tamat && l < 3 * H && diam(p) ? (i ? 0.055 : 0.07) * Math.sin(this.t * 0.55 + (i ? 1.2 : 0)) : 0; this.putaran[i] += (mau - this.putaran[i]) * (1 - Math.exp(-dt * 2.5)); const v = this.putaran[i] * H * dt / l; if (Math.abs(this.putaran[i]) > 1e-4 && !p.hilang) { const dx = o.x - p.x, dz = o.z - p.z; p.x += dz * v; p.z -= dx * v; } });
   }
   /** Draws what depends on where the fighters are in this frame. */
   lukis(dt) {
@@ -41,8 +45,8 @@ export class Laga extends Efek {
   fase(k) { this.tahap = k; this.app.papanLaga?.segar(); }
 
   // movement
-  /** Slides a towards the distance d from b, there after T seconds. */
-  *luncur(a, b, d, T) { let t = 0; while (t < T) { const s = this.dt, l = a.jarak(b) || 1, k = Math.min(1, s / Math.max(s, T - t)), g = (l - d) / l * k; a.x += (b.x - a.x) * g; a.z += (b.z - a.z) * g; t += s; yield; } }
+  /** Slides a towards the distance d from b, there after T seconds: it gains speed, and comes to rest as it arrives. */
+  *luncur(a, b, d, T) { let t = 0, v = 0; while (t < T) { const s = this.dt, l = a.jarak(b) || 1, sisa = Math.max(T - t, 0.05), r = l - d; v += jepit(6 * r / sisa ** 2 - 4 * v / sisa, -40 * a.H, 40 * a.H) * s; const g = v * s / l; a.x += (b.x - a.x) * g; a.z += (b.z - a.z) * g; t += s; yield; } }
   *dekati(a, b, d, lama = 5) { let t = 0; a.hadap = b; while (a.jarak(b) > d && t < lama) { if (Math.abs(beda(a.yaw, a.arahKe(b))) < 0.6) a.jalan(Math.min(1.5, 0.7 + (a.jarak(b) - d) / a.H * 1.6), this.dt); t += this.dt; yield; } if (!a.raga) a.siaga(); }
   /** Moves a fighter along a path given by a function of 0 to 1. */
   *lintas(p, T, f, mulai = 0) { yield* this.tunggu(T, u => { [p.x, p.y, p.z] = f(mulai + (1 - mulai) * u); }); }

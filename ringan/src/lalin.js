@@ -1,5 +1,5 @@
 /** Street traffic around the camera, traffic lights and level crossings. No drawing here, so Node can test it. */
-const LAJU = [16, 13, 11.5, 10.5, 9, 7.5, 6, 4.2], BOBOT = [5, 5, 6, 5, 3.4, 1.2, 0.55, 0.22];
+export const LAJU = [16, 13, 11.5, 10.5, 9, 7.5, 6, 4.2], BOBOT = [5, 5, 6, 5, 3.4, 1.2, 0.55, 0.22];
 const JENIS = { motor: [2, 1.12], ojol: [2, 1.08], mobil: [4.4, 1], sedan: [4.6, 1.02], pikap: [4.6, 0.92], truk: [7.2, 0.78], becak: [2.6, 0.33], andong: [5, 0.3], sepeda: [1.8, 1] };
 /** Widths in metres, and how far slow vehicles keep from the left kerb. */
 const LEBAR = { motor: 0.8, ojol: 0.8, sepeda: 0.6, becak: 1.1, andong: 1.6 }, TEPI = { sepeda: 0.5, becak: 0.8, andong: 1.1 }, KAUS = [0xc8453a, 0xe9e4d8, 0x2f7f78, 0x3d6fb0, 0xe6b53c, 0x37404f, 0x5b6f5a, 0xd96a2b];
@@ -10,6 +10,11 @@ export const RAMAI = [0.1, 0.06, 0.05, 0.06, 0.14, 0.4, 0.85, 1, 0.86, 0.78, 0.7
 export const ramai = jam => { const a = Math.floor(jam) % 24, f = jam - Math.floor(jam); return RAMAI[a] * (1 - f) + RAMAI[(a + 1) % 24] * f; };
 const O = {}, O2 = {};
 
+/** Overlap of two turned boxes { x, z, ux, uz, len, lb }: the way out from a to b as { nx, nz, d }, or null. */
+export function sentuh(a, b) {
+  const dx = b.x - a.x, dz = b.z - a.z; let o = null; for (const q of [a, b]) for (const [nx, nz] of [[q.ux, q.uz], [-q.uz, q.ux]]) { const r = p => Math.abs(p.ux * nx + p.uz * nz) * p.len / 2 + Math.abs(p.ux * nz - p.uz * nx) * p.lb / 2, s = dx * nx + dz * nz, d = r(a) + r(b) - Math.abs(s); if (d <= 0) return null; if (!o || d < o.d) { const m = s < 0 ? -1 : 1; o = { nx: nx * m, nz: nz * m, d }; } } return o;
+}
+
 export class Lalin {
   constructor(peta, { seed = 7 } = {}) {
     let s = seed; this.rnd = () => { s |= 0; s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -18,7 +23,7 @@ export class Lalin {
     for (const e of this.E) { if (e.L < 0.5) continue; this.keluar[e.a].push([e, 0]); if (!e.o) this.keluar[e.b].push([e, 1]); }
     this.sel = new Map(); for (const e of this.E) { if (e.L < 14) continue; const k = `${Math.floor((e.P[0] + e.P.at(-2)) / 500)},${Math.floor((e.P[1] + e.P.at(-1)) / 500)}`; (this.sel.get(k) || this.sel.set(k, []).get(k)).push(e); }
     this.petak = new Map(); for (const e of this.E) for (const k of this.kunci(Math.min(e.P[0], e.P.at(-2), ...e.P.filter((v, i) => !(i & 1))), Math.min(...e.P.filter((v, i) => i & 1)), Math.max(...e.P.filter((v, i) => !(i & 1))), Math.max(...e.P.filter((v, i) => i & 1)))) (this.petak.get(k) || this.petak.set(k, []).get(k)).push(e);
-    this.A = []; this.id = 0; this.sinyal(peta.sinyal || []); this.palang(peta.rel || [], peta.relTanjak); this.t = 0; this.halang = []; this.khusus = this.E.filter(e => e.at); this.aturJam(12);
+    this.A = []; this.id = 0; this.sinyal(peta.sinyal || []); this.palang(peta.rel || [], peta.relTanjak); this.t = 0; this.detak = 0; this.darurat = []; this.halang = []; this.khusus = this.E.filter(e => e.at); this.aturJam(12);
   }
   /** Keys of the 100 m cells that a box touches. */
   kunci(x0, z0, x1, z1) { const o = []; for (let i = Math.floor(x0 / 100); i <= Math.floor(x1 / 100); i++) for (let j = Math.floor(z0 / 100); j <= Math.floor(z1 / 100); j++) o.push(i * 65536 + j); return o; }
@@ -28,6 +33,8 @@ export class Lalin {
     const u = Math.max(0, Math.min(e.L, d ? e.L - s : s)), S = e.S, P = e.P; let i = 1; while (i < S.length - 1 && S[i] < u) i++; const l = S[i] - S[i - 1] || 1, f = (u - S[i - 1]) / l, sg = d ? -1 : 1, ux = (P[i * 2] - P[i * 2 - 2]) / l * sg, uz = (P[i * 2 + 1] - P[i * 2 - 1]) / l * sg;
     o.x = P[i * 2 - 2] + (P[i * 2] - P[i * 2 - 2]) * f - uz * g; o.z = P[i * 2 - 1] + (P[i * 2 + 1] - P[i * 2 - 1]) * f + ux * g; o.y = e.H ? e.H[i - 1] + (e.H[i] - e.H[i - 1]) * f : 0; o.ux = ux; o.uz = uz; return o;
   }
+  /** Nearest point of one street: { d: distance, s: metres from its beginning }. */
+  jarakRuas(e, x, z) { let b = { d: 1e9, s: 0 }; for (let i = 1; i < e.S.length; i++) { const ax = e.P[i * 2 - 2], az = e.P[i * 2 - 1], ux = e.P[i * 2] - ax, uz = e.P[i * 2 + 1] - az, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1))), d = Math.hypot(ax + ux * t - x, az + uz * t - z); if (d < b.d) b = { d, s: e.S[i - 1] + (e.S[i] - e.S[i - 1]) * t }; } return b; }
   dekatRuas(x, z, max) { let b = null; const list = new Set(this.kunci(x - max, z - max, x + max, z + max).flatMap(k => this.petak.get(k) || [])); for (const e of list) { for (let i = 1; i < e.S.length; i++) { const ax = e.P[i * 2 - 2], az = e.P[i * 2 - 1], ux = e.P[i * 2] - ax, uz = e.P[i * 2 + 1] - az, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1))), d = Math.hypot(ax + ux * t - x, az + uz * t - z); if (d < max && (!b || d < b.d)) b = { e, d, s: e.S[i - 1] + (e.S[i] - e.S[i - 1]) * t }; } } return b; }
 
   masukKe(node) { if (!this.datang) { this.datang = this.keluar.map(() => []); for (const e of this.E) { this.datang[e.b].push([e, 0]); if (!e.o) this.datang[e.a].push([e, 1]); } } return this.datang[node]; }
@@ -78,7 +85,7 @@ export class Lalin {
   }
   lahir(cx, cz, R, tampak) {
     const a = this.rnd() * 6.283, r = Math.sqrt(this.rnd()) * R, k = `${Math.floor((cx + Math.cos(a) * r) / 250)},${Math.floor((cz + Math.sin(a) * r) / 250)}`, l = this.sel.get(k); if (!l) return; let e = l[Math.floor(this.rnd() * l.length)]; for (let i = 0; i < 3; i++) { const f = l[Math.floor(this.rnd() * l.length)]; if (BOBOT[f.k] * f.L > BOBOT[e.k] * e.L * (0.5 + this.rnd())) e = f; } if (this.rnd() * 3 > BOBOT[e.k]) return;
-    const d = e.o ? 0 : this.rnd() < 0.5 ? 0 : 1, s = this.rnd() * (e.L - 6) + 3, o = this.titik(e, d, s, 0, {}); if (tampak && tampak(o.x, o.z)) return; const pusat = this.wisata && Math.hypot(o.x - this.wisata[0], o.z - this.wisata[1]) < this.wisata[2], q = this.rnd(), j = e.k > 1 && this.rnd() < this.sepedaan ? 'sepeda' : pusat && q < 0.1 ? 'becak' : pusat && q < 0.13 ? 'andong' : q < 0.56 ? 'motor' : q < 0.66 ? 'ojol' : q < 0.85 ? 'mobil' : q < 0.94 ? 'sedan' : q < 0.98 || e.k > 5 ? 'pikap' : 'truk';
+    const d = e.o ? 0 : this.rnd() < 0.5 ? 0 : 1, s = this.rnd() * (e.L - 6) + 3, o = this.titik(e, d, s, 0, {}); if (tampak && tampak(o.x, o.z)) return; if (this.rongsok?.some(q => Math.abs(q.x - o.x) < 18 && Math.abs(q.z - o.z) < 18)) return; const pusat = this.wisata && Math.hypot(o.x - this.wisata[0], o.z - this.wisata[1]) < this.wisata[2], q = this.rnd(), j = e.k > 1 && this.rnd() < this.sepedaan ? 'sepeda' : pusat && q < 0.1 ? 'becak' : pusat && q < 0.13 ? 'andong' : q < 0.56 ? 'motor' : q < 0.66 ? 'ojol' : q < 0.85 ? 'mobil' : q < 0.94 ? 'sedan' : q < 0.98 || e.k > 5 ? 'pikap' : 'truk';
     if (!this.boleh(e, j, d) || e.k > 6 && !/motor|ojol|becak|sepeda/.test(j)) return; if (e.lin[d].length > e.L * e.lajur / 22) return; const kecil = /motor|ojol/.test(j), lane = /becak|andong|sepeda|truk/.test(j) ? 0 : Math.floor(this.rnd() * e.lajur), len = JENIS[j][0]; if (e.lin[d].some(b => Math.abs(b.s - s) < (len + b.len) / 2 + 3)) return;
     const b = { id: ++this.id, j, len, lb: LEBAR[j] || 1.8, tepi: TEPI[j] || 0, sendiri: j === 'sepeda' ? 3.4 + this.rnd() * 1.9 : 0, hindar: 0, miring: 0, f: JENIS[j][1] * (0.9 + this.rnd() * 0.2), e, d, s, lane, jit: kecil ? (this.rnd() - 0.5) * 1.7 : 0, v: 4, next: null, prev: null, r: 0, rp: 0, tunggu: 0, umur: 90 + this.rnd() * 240, warna: j === 'sepeda' ? KAUS[Math.floor(this.rnd() * KAUS.length)] : j === 'becak' ? [0xc6362e, 0x2f6fb0, 0x3f8a4e, 0xd9a12c][Math.floor(this.rnd() * 4)] : j === 'ojol' ? 0x6d7d8c : CAT[Math.floor(this.rnd() * CAT.length)], x: o.x, y: o.y, z: o.z, ry: Math.atan2(-o.uz, o.ux) }; b.lalu = []; this.depan(b); this.sudut(b); this.A.push(b); e.lin[d].push(b);
   }
@@ -88,45 +95,102 @@ export class Lalin {
   /** Lateral place of a vehicle: slow ones keep to the left kerb. */
   lat0(e, b) { return b.tepi ? Math.max(-e.w / 2 + 0.3, Math.min(e.o ? 0 : -0.35, -e.w / 2 + b.tepi)) : Math.max(e.o ? -e.w / 2 + 0.5 : Math.min(-e.w / 2 + 0.5, -b.lb / 2 - 0.1), Math.min(e.o ? e.w / 2 - 0.5 : -b.lb / 2 - 0.1, this.geser(e, Math.min(b.lane, e.lajur - 1)) + b.jit)); }
   /** The same with the way it moves over to pass a slow one. */
-  lat(e, b) { const g = this.lat0(e, b); return b.hindar ? Math.max(g, Math.min(e.w / 2 - b.lb / 2, g + b.hindar)) : g; }
+  lat(e, b) { const g = this.lat0(e, b); return b.hindar ? Math.max(Math.min(g, this.kiri(e, b)), Math.min(Math.max(g, e.w / 2 - b.lb / 2), g + b.hindar)) : g; }
+  /** The furthest left that a vehicle can go; two wheels also use the edge of the pavement. */
+  kiri(e, b) { return -e.w / 2 + b.lb / 2 - (b.lb < 1 ? 1 : 0.2); }
   /** Metres to move right to pass slow vehicles just ahead or alongside; 0 when there is no room or somebody comes the other way. */
   elak(b, v0) {
     const { e, d } = b, l = e.lin[d]; let p = 0, sisi = false; const lihat = (f, g, c, jarak) => { if (!c.tepi || c === b || (c.ingin ?? 9) > v0 * 0.85) return; p = Math.max(p, this.lat0(f, c) + (c.lb + b.lb) / 2 + 0.3 - this.lat0(f, b)); if (Math.abs(jarak) < (b.len + c.len) / 2 + 0.6) sisi = true; }, near = 9 + b.v * 1.8;
     for (const c of l) { const q = c.s - b.s; if (q > -(b.len + c.len) / 2 - 0.8 && q < near) lihat(e, d, c, q); } if (b.next && e.L - b.s < near) { const [f, g] = b.next; for (const c of f.lin[g]) if (e.L - b.s + c.s < near) lihat(f, g, c, 99); }
     if (p <= 0) return 0; const g = this.lat0(e, b) + p; if (g > e.w / 2 - b.lb / 2) return sisi ? b.hindar : 0; if (!e.o && g > -b.lb / 2 - 0.05 && !sisi) { if (g > b.lb / 2 + 0.3 || e.L - b.s < 14) return 0; const h = b.v * 4 + 30; for (const c of e.lin[1 - d]) { const q = e.L - c.s - b.s; if (q > -4 && q < h && -this.lat(e, c) - c.lb / 2 < g + b.lb / 2 + 0.25) return 0; } } return p;
   }
-  /** Pose with rounded corners. */
-  pose(b) {
+  /** Puts something that stands in the way, { x, z, ux, uz, len, lb }, on the streets that it covers. */
+  pasangRintang(q) {
+    this.angkatRintang(q); q.ruasnya = []; const R = Math.hypot(q.len, q.lb) / 2 + 12; for (const e of new Set(this.kunci(q.x - R, q.z - R, q.x + R, q.z + R).flatMap(k => this.petak.get(k) || []))) {
+      if (e.H && Math.min(...e.H) - 3 > (q.y || 0)) continue; let b = null; for (let i = 1; i < e.S.length; i++) { const ax = e.P[i * 2 - 2], az = e.P[i * 2 - 1], l = e.S[i] - e.S[i - 1] || 1, ux = (e.P[i * 2] - ax) / l, uz = (e.P[i * 2 + 1] - az) / l, t = Math.max(0, Math.min(l, (q.x - ax) * ux + (q.z - az) * uz)), dx = q.x - ax - ux * t, dz = q.z - az - uz * t, d = Math.hypot(dx, dz); if (!b || d < b.d) b = { d, s: e.S[i - 1] + t, g: dz * ux - dx * uz, f: dx * ux + dz * uz, ux, uz }; }
+      const c = Math.abs(b.ux * q.ux + b.uz * q.uz), n = Math.abs(b.ux * q.uz - b.uz * q.ux), a = (c * q.len + n * q.lb) / 2, l = (n * q.len + c * q.lb) / 2; if (Math.abs(b.g) - l > e.w / 2 || Math.abs(b.f) > a) continue; (e.rintang ||= []).push({ q, s: b.s, g: b.g, a, l }); q.ruasnya.push(e); if (!q.sumbu || b.d < q.sumbu[2]) q.sumbu = [b.ux, b.uz, b.d];
+    }
+  }
+  angkatRintang(q) { for (const e of q.ruasnya || []) { e.rintang = e.rintang.filter(r => r.q !== q); if (!e.rintang.length) e.rintang = null; } q.ruasnya = null; }
+  /** Walks along the way that a vehicle is going to take, `sisi` metres beside its lane, and returns the first thing it would touch as { D: metres, q }. */
+  temu(b, sisi, Q, jauh, awal, langkah, lega) {
+    const v = this.maya ||= {}; v.e = b.e; v.d = b.d; v.s = b.s; v.next = b.next; v.prev = b.prev; v.r = b.r; v.rp = b.rp; v.lane = b.lane; v.jit = b.jit; v.tepi = b.tepi; v.j = b.j; v.y = b.y; v.ux = b.ux; v.uz = b.uz; v.hindar = sisi; v.len = b.len + 0.3; v.lb = b.lb + lega; let n = 0; const maju = m => { v.s += m; while (v.s >= v.e.L && v.next) { v.prev = [v.e, v.d]; v.rp = v.r; v.s -= v.e.L; [v.e, v.d] = v.next; v.next = b.lalu[++n] || null; v.r = v.next ? Math.min(7, v.e.L / 2, v.next[0].L / 2) : 0; } return v.s <= v.e.L; };
+    for (let D = awal; D <= jauh; D += langkah) { if (!maju(D === awal ? awal : langkah)) return null; this.poseJalur(v); for (const q of Q) if (Math.abs(q.x - v.x) + Math.abs(q.z - v.z) < 12 && sentuh(v, q)) return { D, q, e: v.e, d: v.d, s: v.s }; } return null;
+  }
+  /**
+   * What to do about wrecks, people on the street and a parked ambulance, by their outlines on the real path, also over a junction:
+   * { p: metres to move beside the lane, or null when there is no room; sisa: metres that are free; q }, or null when the way is free.
+   */
+  selip(b) {
+    if (b.ux === undefined) return null; const Q = [], R = 15 + b.v * 2.2; for (const q of this.rongsok) { const dx = q.x - b.x, dz = q.z - b.z; if (q === b || dx * dx + dz * dz > R * R || dx * b.ux + dz * b.uz < -6 || Math.abs((q.y || 0) - b.y) > 2.5) continue; const n = sentuh(b, q); if (n) { const m = sentuh({ x: b.x + b.ux * 0.6, z: b.z + b.uz * 0.6, ux: b.ux, uz: b.uz, len: b.len, lb: b.lb }, q); if (!m || m.d < n.d - 0.02 || dx * b.ux + dz * b.uz < 0) continue; } Q.push(q); } if (!Q.length) { b.siasat = null; return null; }
+    const jauh = 9 + b.v * 2.2, T = this.detak; let S = b.siasat; if (!S || T > S.t || S.e !== b.e) {
+      S = b.siasat = { t: T + 0.3 + (b.id % 5) * 0.05, e: b.e, p: 0, sisa: 99, q: null }; const lurus = this.temu(b, 0, Q, jauh, 0, 1.1, 0.4); if (lurus) {
+        const l0 = this.lat0(b.e, b), kiri = this.kiri(b.e, b) - l0, kanan = b.e.w / 2 - b.lb / 2 + 0.2 - l0, kini = this.temu(b, b.hindar, Q, jauh, 0, 1.1, 0.2); S.q = lurus.q; S.sisa = kini ? kini.D : 99; S.p = null; let nilai = 1e9, lawan = null; const C = [b.hindar]; for (let h = 0.6; h < 9; h += 0.6) { if (-h >= kiri) C.push(-h); if (h <= kanan) C.push(h); }
+        for (const h of C) { const seberang = !b.e.o && l0 + h > -b.lb / 2 + 0.05, n = Math.abs(h) + 0.4 * Math.abs(h - b.hindar) + (seberang ? 3 : 0); if (n >= nilai) continue; if (seberang && b.hindar + l0 < b.lb / 2 && !this.giliran(lurus.q, b)) { lawan ??= this.lawanDatang(b.e, b.d, b.e.L - b.s, b); if (lawan) continue; } if (this.temu(b, h, Q, jauh, 0, 1.1, 0.25)) continue; nilai = n; S.p = h; }
+      }
+    }
+    const dekat = this.temu(b, b.hindar, Q, Math.min(jauh, 2.2 + b.v * b.v / 7), 0.35, 0.7, 0.06); if (!dekat && !S.q) return Math.abs(b.hindar) > 0.05 ? { p: 0, sisa: 99, q: null, e: b.e } : null; return { p: S.p, sisa: S.sisa, q: S.q || dekat.q, e: b.e, Q, rem: dekat ? Math.max(0, dekat.D - 0.7) : null, simpang: !!dekat && dekat.e !== b.e };
+  }
+  /** Is it the turn of the side that this vehicle comes from to use the free lane? */
+  giliran(q, b) { return q.beri && q.beri === this.arahKe(q, b); }
+  arahKe(q, b) { return q.sumbu && b.ux !== undefined && q.sumbu[0] * b.ux + q.sumbu[1] * b.uz < 0 ? -1 : 1; }
+  /** Does somebody come the other way on this street? ujung: metres to its far end. */
+  lawanDatang(f, g, ujung, b) { for (const c of f.lin[1 - g]) { const q = ujung - c.s; if (q > -3 && q < 30 + b.v * 4 && (c.v > 0.3 || q < 14)) return true; } return false; }
+  /** Bystanders wave one side through at a time where only one lane is free. */
+  aturGiliran() { const T = this.detak, S = new Set(); for (const e of this.berintang()) for (const r of e.rintang) S.add(r.q); for (const q of S) { if (q.beri && T > q.sampai) { q.beri = 0; q.jeda = T + 7; } if (!q.beri && q.minta && T > (q.jeda || 0)) { q.beri = q.minta; q.sampai = T + 11; } q.minta = 0; } }
+  berintang() { const o = []; for (const q of this.rongsok || []) for (const e of q.ruasnya || []) if (e.rintang) o.push(e); return o; }
+  /** Takes another street at the next junction, if there is one. */
+  lainJalan(b) { const [e, d] = b.lalu[0]; for (let i = 0; i < 6; i++) { b.lalu = []; this.depan(b); if (b.next && (b.next[0] !== e || b.next[1] !== d)) break; } if (!b.next) { b.lalu = [[e, d]]; this.depan(b); } this.sudut(b); b.siasat = null; }
+  /** Turns a vehicle round where the street is blocked for long. */
+  putarBalik(b) { const { e, d } = b, s = e.L - b.s; if (e.o || !this.boleh(e, b.j, 1 - d) || e.lin[1 - d].some(c => Math.abs(c.s - s) < (c.len + b.len) / 2 + 2)) return false; const x = b.x, z = b.z, ry = b.ry; this.lepaskan(b); b.d = 1 - d; b.s = s; b.hindar = 0; b.lalu = []; b.prev = null; b.rp = 0; b.tunggu = 0; this.kembalikan(b, x, z, ry, 3.2); return true; }
+  /** Takes a vehicle off the street, and puts it back at its place: from where it stands, it finds its lane again within T seconds. */
+  lepaskan(b) { const l = b.e.lin[b.d], i = l.indexOf(b); if (i >= 0) l.splice(i, 1); this.A = this.A.filter(c => c !== b); }
+  kembalikan(b, x, z, ry, T = 2.4) { this.depan(b); this.sudut(b); b.susul = null; this.pose(b); b.susul = { x: x - b.x, z: z - b.z, a: Math.atan2(Math.sin(ry - b.ry), Math.cos(ry - b.ry)), t: 0, T }; b.v = 0; const l = b.e.lin[b.d]; l.push(b); l.sort((p, q) => p.s - q.s); this.A.push(b); this.pose(b); }
+  /** What an ambulance asks of a vehicle: { tepi: go to the kerb, v: at most this fast, henti: stop before the junction }. */
+  hormati(b) {
+    let o = null; for (const a of this.darurat) { const dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz); if (d > 70) continue; const f = dx * b.ux + dz * b.uz, g = Math.abs(dx * b.uz - dz * b.ux), c = a.ux * b.ux + a.uz * b.uz, m = a.simpul?.get(b.d ? b.e.a : b.e.b); if (c > 0.5 && f < 2 && f > -60 && g < 14) o = { ...o, tepi: true, v: 3.2 }; else if (c < -0.5 && f > -4 && f < 50 && g < 12) o = { ...o, tepi: true, v: Math.min(o?.v ?? 9, 4.5) }; if (m !== undefined && m < 50 && !a.lewat.has(b.e)) o = { ...o, henti: true }; } return o;
+  }
+  /** Pose with rounded corners, and the way back into the lane after a stop beside it. */
+  pose(b) { this.poseJalur(b); const q = b.susul; if (!q) return; const u = q.t / q.T; if (u >= 1) { b.susul = null; return; } const k = 1 - u * u * (3 - 2 * u); b.x += q.x * k; b.z += q.z * k; b.ry += q.a * k; b.ux = Math.cos(b.ry); b.uz = -Math.sin(b.ry); }
+  poseJalur(b) {
     const { e, d, s } = b; let P, Q, t; if (b.next && s > e.L - b.r) { P = this.titik(e, d, e.L - b.r, this.lat(e, b), O); Q = this.titik(b.next[0], b.next[1], b.r, this.lat(b.next[0], b), O2); t = (s - e.L + b.r) / (2 * b.r || 1); } else if (b.prev && s < b.rp) { P = this.titik(b.prev[0], b.prev[1], b.prev[0].L - b.rp, this.lat(b.prev[0], b), O); Q = this.titik(e, d, b.rp, this.lat(e, b), O2); t = 0.5 + s / (2 * b.rp || 1); } else { const o = this.titik(e, d, s, this.lat(e, b), O); b.x = o.x; b.y = o.y; b.z = o.z; b.ux = o.ux; b.uz = o.uz; b.ry = Math.atan2(-o.uz, o.ux); return; }
     const l = Math.hypot(Q.x - P.x, Q.z - P.z) * 0.5, cx = (P.x + P.ux * l + Q.x - Q.ux * l) / 2, cz = (P.z + P.uz * l + Q.z - Q.uz * l) / 2, u = 1 - t; b.x = u * u * P.x + 2 * u * t * cx + t * t * Q.x; b.z = u * u * P.z + 2 * u * t * cz + t * t * Q.z; b.y = P.y * u + Q.y * t; const dx = u * (cx - P.x) + t * (Q.x - cx), dz = u * (cz - P.z) + t * (Q.z - cz), m = Math.hypot(dx, dz); if (m > 0.01) { b.ux = dx / m; b.uz = dz / m; b.ry = Math.atan2(-dz, dx); }
   }
   /** One step. `pusat`: circles [x, z, radius] that have traffic; `halang`: buses as { x, z, ux, uz, len, v }. */
   langkah(dt, t, pusat, want, tampak, halang = []) {
-    this.t = t; this.aturJam(t / 3600); for (let i = 0; i < 24 && this.A.length < want; i++) { const p = pusat[i % pusat.length]; this.lahir(p[0], p[1], p[2], this.A.length > want * 0.5 ? tampak : null); }
-    const grid = new Map(), key = (x, z) => Math.floor(x / 12) * 65536 + Math.floor(z / 12), put = q => { const k = key(q.x, q.z), l = grid.get(k); if (l) l.push(q); else grid.set(k, [q]); }; for (const b of this.A) put(b); for (const h of halang) put(h);
+    this.t = t; this.detak += dt; if (this.rongsok?.length) this.aturGiliran(); this.aturJam(t / 3600); for (let i = 0; i < 24 && this.A.length < want; i++) { const p = pusat[i % pusat.length]; this.lahir(p[0], p[1], p[2], this.A.length > want * 0.5 ? tampak : null); }
+    const grid = new Map(), key = (x, z) => Math.floor(x / 12) * 65536 + Math.floor(z / 12), put = q => { const k = key(q.x, q.z), l = grid.get(k); if (l) l.push(q); else grid.set(k, [q]); }; for (const b of this.A) put(b); for (const h of halang) put(h); for (const a of this.darurat) if (a.ux !== undefined && a.keadaan !== 'siap') put(a);
     for (const e of this.kena || []) for (const l of e.lin) if (l.length > 1) l.sort((a, b) => a.s - b.s);
     const kena = new Set(), dead = new Set(); this.macet = 0;
     for (const b of this.A) {
-      const { e, d } = b, line = e.lin[d], wb = b.lb; let v0 = b.sendiri || LAJU[e.k] * b.f, gap = 200, vl = 99, merah = false, base = -b.s, f = e, g = d, from = line.indexOf(b) + 1;
+      const { e, d } = b, line = e.lin[d], wb = b.lb; let v0 = b.sendiri || LAJU[e.k] * b.f, gap = 200, vl = 99, merah = false, base = -b.s, f = e, g = d, from = line.indexOf(b) + 1; if (b.lalai > 0 && this.rongsok?.some(q => Math.abs(q.x - b.x) < 40 && Math.abs(q.z - b.z) < 40)) b.lalai = 0; const lengah = b.lalai > 0, S = this.rongsok?.length && !lengah ? this.selip(b) : null, H = this.darurat.length && !lengah && b.ux !== undefined ? this.hormati(b) : null; if (lengah) { b.lalai -= dt; v0 *= 1.2; }
       // Along the streets it is going to take: vehicles in its lane, red lights and closed crossings
-      for (let n = 0; n < 5; n++) {
-        const mine = this.lat(f, b), l = f.lin[g]; for (let k = from; k < l.length; k++) { const c = l[k]; if (c === b || Math.abs(this.lat(f, c) - mine) > (wb + c.lb) / 2 + 0.15) continue; const q = base + c.s - (c.len + b.len) / 2; if (q < gap) { gap = q; vl = c.v; } break; }
+      for (let n = 0; n < 5 && !lengah; n++) {
+        const mine = this.lat(f, b), l = f.lin[g]; for (let k = from; k < l.length; k++) { const c = l[k]; if (c === b || Math.abs(this.lat(f, c) - mine) > (wb + c.lb) / 2 + 0.15) continue; const q = base + c.s - (c.len + b.len) / 2; if (q < gap) { gap = q; vl = c.v; merah = !!c.merah; } break; }
         const st = f.stop[g]; if (st && base + st.s > -0.5) { const q = base + st.s - b.len / 2; if (q < gap && q > -1.5) { const w = this.lampu(st, t).w; if (w === 'merah' || (w === 'kuning' && q > b.v * 1.6)) { gap = Math.max(0, q); vl = 0; merah = true; } } }
         if (f.lintas) for (const x of f.lintas) if (x.tutup) { const q = x.e.get(f), w = base + (g ? f.L - q[1] : q[0]) - 5 - b.len / 2; if (w > -3 && w < gap) { gap = Math.max(0, w); vl = 0; merah = true; } }
         base += f.L; if (base > 45 || base > gap + 8 || !b.lalu[n]) break; [f, g] = b.lalu[n]; from = 0;
       }
+      if (S) { // a wreck, people on the street or a parked ambulance: past it slowly, or wait for the turn
+        const sisi = S.q ? this.arahKe(S.q, b) : 1, geser = S.p === null ? 0 : Math.abs(S.p - b.hindar); if (S.rem !== null && S.rem !== undefined && S.rem < gap) { gap = S.rem; vl = 0; merah = true; }
+        if (S.p === null) { const D = S.sisa - 1.2; if (S.sisa < 90 && D < gap) { gap = Math.max(0, D); vl = 0; merah = true; } if (b.tunggu > 5 && S.q) S.q.minta = sisi; if (b.tunggu > 9 && b.next && b.s < e.L - b.r && b.tunggu % 6 < dt) this.lainJalan(b); if (b.tunggu > 26 && b.tunggu % 5 < dt && this.putarBalik(b)) continue; } else if (S.q) v0 = Math.min(v0, 4.2, geser > 0.25 ? 1.1 + 0.8 * Math.max(0, S.sisa) / geser : 9);
+      }
+      if (this.rongsok?.length && !lengah) for (const [r, s] of this.didepan(b)) if (r.q.beri && r.q.beri !== this.arahKe(r.q, b) && s > 2 && s < 26 && s < gap) { gap = s; vl = 0; merah = true; } // the other side has its turn
+      if (H) { if (H.v) v0 = Math.min(v0, H.v); if (H.henti) { const q = e.L - b.s - b.len / 2 - 4; if (q > -1 && q < 30 && q < gap) { gap = Math.max(0, q); vl = 0; merah = true; } } }
       b.ingin = v0; const left = e.L - b.s; if (b.belok < 0.75 && left < 22) v0 = Math.min(v0, 3.2 + left * 0.35); if (!b.next && left < 20) dead.add(b);
       // Others whose path crosses or joins just ahead: the smaller street gives way, and nobody waits for ever
-      if (b.ux !== undefined && gap > 1 && b.tunggu < 1.5) for (let gx = -1; gx <= 1; gx++) for (let gz = -1; gz <= 1; gz++) { const l = grid.get(key(b.x + gx * 12, b.z + gz * 12)); if (l) for (const c of l) {
+      if (b.ux !== undefined && gap > 1 && b.tunggu < 1.5 && !lengah) for (let gx = -1; gx <= 1; gx++) for (let gz = -1; gz <= 1; gz++) { const l = grid.get(key(b.x + gx * 12, b.z + gz * 12)); if (l) for (const c of l) {
         if (c === b || (c.e === e && c.d === d) || c.y - b.y > 3 || b.lalu.some(q => q[0] === c.e && q[1] === c.d)) continue; const dx = c.x - b.x, dz = c.z - b.z, far = dx * b.ux + dz * b.uz; if (far < 0.5 || far > 11) continue; const side = Math.abs(dx * b.uz - dz * b.ux), same = c.ux * b.ux + c.uz * b.uz, wc = lebar(c); if (same < -0.7) continue; const cross = same <= 0.7; if (side > (cross ? c.len / 2 + wb / 2 : (wb + wc) / 2) + 0.15) continue;
         if (c.id !== undefined && c.tunggu < 1.5) { const atas = e.k !== c.e.k ? e.k < c.e.k : b.id < c.id; if (atas && (cross ? c.v < 4 : far < b.len)) continue; } const q = far - (b.len + (cross ? wc : c.len)) / 2 - 0.5; if (q < gap) { gap = Math.max(0, q); vl = cross ? 0 : c.v; } } }
-      const geser = b.tepi && b.j !== 'sepeda' ? 0 : this.elak(b, v0) - b.hindar, laju = Math.min(1.4, 0.15 + b.v * 0.4), dg = Math.max(-laju * dt, Math.min(laju * dt, geser)); b.hindar += dg; if (Math.abs(b.hindar) < 0.01) b.hindar = 0;
+      let dg; { const geser = (S && S.p !== null ? S.p : H?.tepi ? this.kiri(e, b) + (b.lb < 1 ? 1 : 0.2) - this.lat0(e, b) : b.tepi && b.j !== 'sepeda' ? 0 : lengah ? b.hindar : this.elak(b, v0)) - b.hindar, laju = Math.min(1.4, (H?.tepi ? 0.5 : 0.15) + b.v * (S ? 0.7 : 0.4));  dg = Math.max(-laju * dt, Math.min(laju * dt, geser)); } if (dg && (S?.Q || H)) for (const q of [...S?.Q || [], ...this.darurat]) { if (Math.abs(q.x - b.x) + Math.abs(q.z - b.z) > 12) continue; const n = sentuh({ x: b.x - b.uz * dg, z: b.z + b.ux * dg, ux: b.ux, uz: b.uz, len: b.len + 0.1, lb: b.lb + 0.1 }, q); if (n && (n.nz * b.ux - n.nx * b.uz) * dg > 0) { dg = 0; break; } } /* not sideways into it */ b.hindar += dg; if (Math.abs(b.hindar) < 0.01) b.hindar = 0;
       const s0 = b.len > 3 ? 1.8 : 1, want2 = s0 + Math.max(0, b.v * 1.1 + b.v * (b.v - Math.min(vl, 30)) / 4.4), acc = 1.9 * (1 - (b.v / v0) ** 4 - (gap < 150 ? (want2 / Math.max(0.3, gap)) ** 2 : 0)); b.v = Math.max(0, b.v + Math.max(-7, acc) * dt); if (gap < 0.25) b.v = 0; b.merah = merah; b.tunggu = b.v < 0.4 ? b.tunggu + dt : 0; if (b.v < 1) this.macet++; b.s += Math.min(b.v * dt, Math.max(0, gap - 0.1));
-      if (b.s >= e.L) { line.splice(line.indexOf(b), 1); if (!b.next) { dead.add(b); continue; } b.s -= e.L; b.prev = [e, d]; b.rp = b.r; [b.e, b.d] = b.next; b.lalu.shift(); if (b.lane >= b.e.lajur) b.lane = b.e.lajur - 1; else if (b.e.lajur > e.lajur && b.len < 6) b.lane = Math.floor(this.rnd() * b.e.lajur); this.depan(b); this.sudut(b); b.s = Math.min(b.s, b.e.L * 0.9); b.e.lin[b.d].unshift(b); }
-      if (b.e.putus || (b.e.tutup || b.e.tutupJam || b.e.lawan && b.d) && !this.boleh(b.e, b.j, b.d) && !tampak?.(b.x, b.z)) dead.add(b); kena.add(b.e); const ry0 = b.ry; this.pose(b); if (dg) b.ry -= Math.atan2(dg / dt, Math.max(2.5, b.v)); if (b.lb < 1) { const r = Math.atan2(Math.sin(b.ry - ry0), Math.cos(b.ry - ry0)) / dt, m = Math.max(-0.5, Math.min(0.5, -Math.atan(b.v * r / 9.8))); b.miring += (m - b.miring) * (1 - Math.exp(-dt * 6)); } b.umur -= dt; let far = 9; for (const p of pusat) far = Math.min(far, Math.hypot(b.x - p[0], b.z - p[1]) / p[2]); if (far > 1.25 || b.tunggu > (b.merah ? 170 : 60) || b.umur < 0 && !tampak?.(b.x, b.z) || this.A.length - dead.size > want + 30 && far > 0.6) dead.add(b);
+      if (b.s >= e.L) { line.splice(line.indexOf(b), 1); if (!b.next) { dead.add(b); continue; } b.s -= e.L; b.prev = [e, d]; b.rp = b.r; [b.e, b.d] = b.next; b.lalu.shift(); if (b.lane >= b.e.lajur) b.lane = b.e.lajur - 1; else if (b.e.lajur > e.lajur && b.len < 6 && !b.siasat?.q) b.lane = Math.floor(this.rnd() * b.e.lajur); this.depan(b); this.sudut(b); b.s = Math.min(b.s, b.e.L * 0.9); b.e.lin[b.d].unshift(b); }
+      if (b.e.putus || (b.e.tutup || b.e.tutupJam || b.e.lawan && b.d) && !this.boleh(b.e, b.j, b.d) && !tampak?.(b.x, b.z)) dead.add(b); kena.add(b.e); if (b.susul) b.susul.t += dt; const ry0 = b.ry; this.pose(b); if (dg) b.ry -= Math.atan2(dg / dt, Math.max(2.5, b.v)); if (b.lb < 1) { const r = Math.atan2(Math.sin(b.ry - ry0), Math.cos(b.ry - ry0)) / dt, m = Math.max(-0.5, Math.min(0.5, -Math.atan(b.v * r / 9.8))); b.miring += (m - b.miring) * (1 - Math.exp(-dt * 6)); } b.umur -= dt; let far = 9; for (const p of pusat) far = Math.min(far, Math.hypot(b.x - p[0], b.z - p[1]) / p[2]); if (far > 1.25 || b.tunggu > (b.merah ? 170 : 60) || b.umur < 0 && !tampak?.(b.x, b.z) || this.A.length - dead.size > want + 30 && far > 0.6) dead.add(b);
     }
     if (dead.size) { for (const b of dead) { const l = b.e.lin[b.d], i = l.indexOf(b); if (i >= 0) l.splice(i, 1); } this.A = this.A.filter(b => !dead.has(b)); } this.kena = kena;
   }
+  /** Obstacles ahead of a vehicle on its way, as [record, metres until it begins]. */
+  didepan(b) { const o = []; let base = -b.s; for (const [f, g] of [[b.e, b.d], ...b.lalu]) { if (base > 30) break; if (f.rintang) for (const r of f.rintang) o.push([r, base + (g ? f.L - r.s : r.s) - r.a - b.len / 2]); base += f.L; } return o; }
   /** Vehicles waiting at each approach of a junction. */
   antrean(S) { return S.masuk.map(m => m.e.lin[m.d].filter(b => b.v < 1.2 && b.s < m.s + 2 && b.s > m.s - 90).length); }
   kosongkan() { for (const b of this.A) b.e.lin[b.d].length = 0; this.A = []; }

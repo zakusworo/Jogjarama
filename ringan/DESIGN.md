@@ -76,8 +76,12 @@ The map can look like a photo of a scale model: sharp where you look, soft in fr
 
 The Transport page has a fifth tab, Flights, only on the map with the airport. It lists the aircraft that are there with phase, stand, speed and height, then the next landings and take-offs. A row follows its aircraft. On a phone the aircraft flies above its card, not behind it.
 
+## Accidents
+
+The Transport page has a tab Accidents on every map. It lists each accident with its street, kind and state, and each ambulance with its hospital and the time it still needs. A row moves the camera there, or follows the ambulance. Below the list are the button that causes one and the rate, with the sentence that all of it is invented. On the map an accident and an ambulance carry a red tag. Nothing is shown of blood or death.
+
 ## Honesty
 
 - Bus and train positions come from a timetable. The interface says so wherever they are listed.
-- Weather, crowds, queues, flights, damage counts and disasters are simulated and labelled so.
+- Weather, crowds, queues, accidents, ambulances, flights, damage counts and disasters are simulated and labelled so.
 - Real events that hurt people, such as the earthquake of 27 May 2006, are described soberly, with a source and without score or reward.

@@ -16,6 +16,8 @@ export const RUPA = [
   { kepala: 'pendek', bawah: 'celana' }, { kepala: 'hijab', bawah: 'rok' }, { kepala: 'pendek', bawah: 'celana', tas: true }, { kepala: 'panjang', bawah: 'celana' },
   { kepala: 'hijab', bawah: 'celana', tas: true }, { kepala: 'topi', bawah: 'pendek' }, { kepala: 'blangkon', bawah: 'sarung' }, { kepala: 'caping', bawah: 'celana' },
 ];
+/** Riders off their motorcycle, and the crew of an ambulance: numbers 8 to 10 after those above. */
+export const RUPA_LAIN = [{ kepala: 'pendek', bawah: 'celana', helm: 48 }, { kepala: 'hijab', bawah: 'celana', helm: 48 }, { kepala: 'topi', bawah: 'celana' }];
 export function kepala(B, x, y, gaya, n, helm) {
   if (helm) { B.bola(x + 0.045, y - 0.015, 0, 0.09, 0.115, 0.088, KAIN, { n, m: 4, k: 42 }); B.bola(x - 0.01, y + 0.03, 0, 0.145, 0.145, 0.13, KAIN, { n: n + 1, m: 5, k: helm, sampai: 0.72 }); if (n > 5) B.balok(x + 0.1, x + 0.15, y - 0.03, y + 0.06, -0.075, 0.075, 0x20262c, { k: 12, a: 0.02 }); if (gaya === 'hijab') B.pipa([[x - 0.03, y - 0.02, 0], [x - 0.02, y - 0.17, 0], [x, y - 0.27, 0]], [[0.12, 0.11], [0.13, 0.11], [0.17, 0.12]], KAIN, { n, k: 53 }); return; }
   B.bola(x + 0.012, y, 0, 0.095, 0.122, 0.082, KAIN, { n, m: 5, k: 42 }); if (n > 5) B.balok(x + 0.09, x + 0.122, y - 0.028, y + 0.012, -0.014, 0.014, KAIN, { k: 42, a: 0.018 });
@@ -36,7 +38,7 @@ export function orang(r = RUPA[0], halus = true) {
     const [lengan, hasta] = s < 0 ? [2, 3] : [4, 5]; P([[0, BH + 0.005, s * 0.165], [0, BH - 0.07, s * 0.2], [0, SK, s * 0.225]], [0.062, 0.058, 0.045], 40, 0, lengan); P([[0, SK, s * 0.225], [0.012, TG + 0.03, s * 0.235]], [0.041, 0.03], r.kepala === 'hijab' ? 40 : 42, 0, hasta); B.tulang = hasta; if (halus) B.bola(0.02, TG - 0.035, s * 0.235, 0.034, 0.062, 0.024, KAIN, { n: 5, m: 3, k: 42 });
   }
   B.tulang = 0; const panjang = r.kepala === 'hijab' ? 0.72 : 0.84; B.pipa([[0, panjang, 0], [0, 0.98, 0], [-0.005, 1.14, 0], [0, 1.3, 0], [0, 1.41, 0], [0, 1.45, 0]], [[0.196, 0.125], [0.17, 0.112], [0.165, 0.108], [0.192, 0.112], [0.15, 0.084], [0.055, 0.05]], KAIN, { n: halus ? 10 : 6, k: 40 });
-  B.tulang = 1; B.pipa([[0, 1.42, 0], [0.005, 1.53, 0]], [0.048, 0.045], KAIN, { n: Math.max(4, n - 2), k: 42 }); kepala(B, 0.012, 1.615, r.kepala, n); B.tulang = 0; if (r.tas) B.badan([[-0.27, 1.13, 0.17, 0.12, 4], [-0.2, 1.14, 0.21, 0.145, 4], [-0.1, 1.15, 0.2, 0.14, 4]], KAIN, { n: 8, k: 46 }); return B;
+  B.tulang = 1; B.pipa([[0, 1.42, 0], [0.005, 1.53, 0]], [0.048, 0.045], KAIN, { n: Math.max(4, n - 2), k: 42 }); kepala(B, 0.012, 1.615, r.kepala, n, r.helm); B.tulang = 0; if (r.tas) B.badan([[-0.27, 1.13, 0.17, 0.12, 4], [-0.2, 1.14, 0.21, 0.145, 4], [-0.1, 1.15, 0.2, 0.14, 4]], KAIN, { n: 8, k: 46 }); return B;
 }
 /** Thin bicycle frame in a style: `onthel` upright with fenders, `sepeda` with a straight bar. */
 export function sepeda(B, onthel, halus = true) {
@@ -89,4 +91,10 @@ export const MOTOR = {
 };
 /** The same machine on its stand, with s metres per unit. */
 export const motorParkir = (jenis, s, n = 5) => { const B = rakitMotor(jenis, n, []); B.s = s; return B; };
+/** A motorcycle or bicycle without its rider. Its wheels stand still. */
+export const kosong = jenis => { const B = jenis === 'sepeda' ? sepeda(new Halus(0.001), false) : motorParkir(jenis, 0.001, 7); B.K = B.K.map(k => (k === 45 ? CAT : k)); B.B.fill(0); B.poros = []; return B; };
+/** The same machine lying on its left side. */
+export const motorRebah = jenis => { const B = kosong(jenis), s = Math.sin(-1.45), c = Math.cos(-1.45); for (const L of [B.P, B.N]) L.forEach((v, i) => { L[i] = [v[0], v[1] * c - v[2] * s + (L === B.P ? 0.2 : 0), v[1] * s + v[2] * c]; }); return B; };
+/** Stretcher on wheels. */
+export function tandu() { const B = new Halus(0.001), n = 5; for (const z of [-0.26, 0.26]) { B.pipa([[-1, 0.52, z], [1, 0.52, z]], 0.018, BESI, { n }); for (const x of [-0.7, 0.7]) { B.pipa([[x, 0.52, z], [x * 0.75, 0.09, z]], 0.014, BESI, { n: 4 }); B.bola(x * 0.75, 0.07, z, 0.07, 0.07, 0.025, HITAM, { n: 7, m: 4 }); } } B.badan([[-0.95, 0.57, 0.04, 0.24, 4], [0.95, 0.57, 0.04, 0.24, 4]], 0xe9edf0, { n: 8 }); B.badan([[-0.92, 0.63, 0.03, 0.17, 3], [-0.66, 0.63, 0.035, 0.18, 3]], 0xf7f7f4, { n: 8 }); return B; }
 function rakitMotor(jenis, n, orangnya) { const B = new Halus(0.001, n < 6), M = mesinMotor(B, jenis, n); for (const o of orangnya) { const x = o.x ?? -0.1; penunggang(B, { n, x, y: M.sadel + (o.anak ? 0.02 : 0), tangan: o.bonceng ? [x + 0.3, M.sadel + 0.24, 0.13] : o.anak ? [M.tangan[0] - 0.05, M.tangan[1], 0.12] : M.tangan, kaki: o.bonceng ? [x + 0.24, 0.36, 0.19] : o.anak ? [x + 0.16, 0.52, 0.12] : M.kaki, condong: jenis === 'vespa' ? 0.02 : 0.08, peluk: o.bonceng, ...o }); } return B; }

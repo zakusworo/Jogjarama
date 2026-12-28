@@ -295,18 +295,20 @@ vec2 pt(vec2 v, float a){ float s = sin(a), c = cos(a); return vec2(v.x * c - v.
 // Angles of a two-part limb from h to t: the upper part from straight down, and the bend. arah 1: knee, -1: elbow
 vec2 tekuk(vec2 h, vec2 t, float a, float b, float arah){ vec2 d = t - h; float l = clamp(length(d), .05, a + b - .004), u = atan(d.x, -d.y), v = acos(clamp((a * a + l * l - b * b) / (2. * a * l), -1., 1.)), w = 3.14159 - acos(clamp((a * a + b * b - l * l) / (2. * a * b), -1., 1.)); return vec2(u + v * arah, w); }
 void main(){
-  float r = iRot, s = sin(r), c = cos(r), b = aPos.w, f = iGerak.x, g = iGerak.y, jalan = clamp(g, 0., 1.) * step(g, 2.5), lari = clamp(g - 1., 0., 1.) * step(g, 2.5), gowes = step(2.5, g); vec3 p = aPos.xyz * uB.z, n = (aLook.yzw - 1.) / 127. - 1.; vK = aLook.x;
-  float condong = .035 * jalan + .15 * lari + .4 * gowes, naik = jalan * (.018 * cos(2. * f) - .012) + lari * (.045 * cos(2. * f + .6) + .02); vec2 PG = vec2(0., .88), geser = vec2(-.2, .06) * gowes + vec2(0., naik);
+  float r = iRot, s = sin(r), c = cos(r), b = aPos.w, f = iGerak.x, g = iGerak.y, jalan = clamp(g, 0., 1.) * step(g, 2.5), lari = clamp(g - 1., 0., 1.) * step(g, 2.5), gowes = step(2.5, g) * step(g, 3.5), jongkok = step(4.995, g), rebah = step(3.5, g) * (1. - jongkok) * clamp(g - 4., 0., 1.); vec3 p = aPos.xyz * uB.z, n = (aLook.yzw - 1.) / 127. - 1.; vK = aLook.x; if (g > 3.5) { jalan = 0.; lari = 0.; }
+  float condong = .035 * jalan + .15 * lari + .4 * gowes + .5 * jongkok, naik = jalan * (.018 * cos(2. * f) - .012) + lari * (.045 * cos(2. * f + .6) + .02); vec2 PG = vec2(0., .88), geser = vec2(-.2, .06) * gowes + vec2(-.16, -.46) * jongkok + vec2(0., naik);
   if (b > 9.5) { vec2 o = b < 10.5 ? vec2(0.) : b < 11.5 ? vec2(-.5, .33) : b < 12.5 ? vec2(.54, .33) : vec2(-.02, .3); float a = b < 10.5 ? 0. : b < 12.5 ? -f * 2.4 : -f; p.xy = pt(p.xy - o, a) + o; n.xy = pt(n.xy, a); }
   else {
     if (b > 5.5) { float kiri = step(b, 7.5), q = f + 3.14159 * kiri, A = jalan * mix(.42, .78, lari), t = A * sin(q) + .06 * lari, w = jalan * (mix(.07, .34, lari) + mix(.95, 1.45, lari) * pow(max(0., cos(q)), 1.4)) + .02;
       if (gowes > .5) { vec2 e = vec2(-.02, .3) + .17 * vec2(cos(-f + 3.14159 * kiri), sin(-f + 3.14159 * kiri)), k = tekuk(PG + geser, e + vec2(-.06, .1), .41, .39, 1.); t = k.x; w = k.y; }
+      if (jongkok > .5) { vec2 k = tekuk(PG + geser, vec2(kiri > .5 ? .14 : -.24, .1), .41, .39, 1.); t = k.x; w = k.y; } t += rebah * mix(-.08, .42, kiri); w += rebah * mix(.12, .8, kiri);
       bool betis = b == 7. || b == 9.; if (betis) { vec2 K = vec2(0., .47); float ta = p.y < .1 ? .35 * jalan * max(0., cos(q)) : 0.; p.xy = pt(p.xy - K, -w) + K; n.xy = pt(n.xy, -w); } p.xy = pt(p.xy - PG, t) + PG; n.xy = pt(n.xy, t); }
     else { if (b > 1.5) { float kiri = step(b, 3.5), q = f + 3.14159 * kiri, t = -jalan * mix(.36, .72, lari) * sin(q) + condong * .8, w = .12 + .16 * jalan + 1.25 * lari; vec2 S = vec2(0., 1.36), E = vec2(0., 1.09);
-        if (gowes > .5) { vec2 k = tekuk(S - PG, pt(vec2(.34, 1.03) - PG - geser, condong), .27, .25, -1.); t = k.x; w = k.y; } if (b == 3. || b == 5.) { p.xy = pt(p.xy - E, w) + E; n.xy = pt(n.xy, w); } p.xy = pt(p.xy - S, t) + S; n.xy = pt(n.xy, t); }
+        t += rebah * mix(.9, 2.3, kiri) + jongkok * .75; w += rebah * .7 + jongkok * .5; if (gowes > .5) { vec2 k = tekuk(S - PG, pt(vec2(.34, 1.03) - PG - geser, condong), .27, .25, -1.); t = k.x; w = k.y; } if (b == 3. || b == 5.) { p.xy = pt(p.xy - E, w) + E; n.xy = pt(n.xy, w); } p.xy = pt(p.xy - S, t) + S; n.xy = pt(n.xy, t); }
       else if (b > .5) { float t = condong * .85; p.xy = pt(p.xy - vec2(0., 1.45), t) + vec2(0., 1.45); n.xy = pt(n.xy, t); }
       float k = -condong * smoothstep(-.1, .2, p.y - PG.y); p.xy = pt(p.xy - PG, k) + PG; n.xy = pt(n.xy, k); p.z += sin(f) * .012 * jalan; }
     p.xy += geser; }
+  if (rebah > 0.) { float a = (f < 3.14159 ? 1.5 : -1.5) * rebah; p.xy = pt(p.xy, a); n.xy = pt(n.xy, a); p.y += .12 * rebah; } // on the back, or on the face
   p *= iSc; vec3 q = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); vec3 w = iPos + q; vN = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c);
   vC = vK > 39.5 ? warnaOrang(vK, iCol.rgb * 2.0079, iCol.w) : aCol.rgb; vK = vK > 44.5 && vK < 45.5 && b > 9.5 ? 19. : 0.; vY = p.y; vP = q; vT = vec2(0.); vH = 1.; vS = (uShM * vec4(w, 1.)).xyz; vV = mat3(viewMatrix) * (w - uEye); gl_Position = projectionMatrix * vec4(vV, 1.); }`;
 

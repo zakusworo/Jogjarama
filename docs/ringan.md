@@ -80,6 +80,8 @@ The camera is directed too. Dragging the map or following a vehicle takes it bac
 
 `ringan/blender/gerak.py` is the motion kit for both rigs. A motion is a list of poses on a clock. The kit joins them with curves that keep their speed, lets hips lead and hands follow, and puts the feet where the pose wants them. `ringan/src/raga.js` plays the result. A new motion takes over the speed of the last one, so nothing jumps. A foot that carries weight stays where it is on the ground, and the body takes a step when it has turned too far. Blows push the spine, landings bend the knees, the head follows the opponent, and each joint of the tail turns a little later than the one before it.
 
+Soft joints (spine, arms, neck, jaw, wings, tail) are also springs that trail the pose by a moment. The body leans into a start, a stop and a turn. Pushes, turns, the slow motion after a hit and the thrust of the jets grow and fade instead of switching on in one frame. Fighters that wait for an opening circle each other. In two seeded battles the jumps in body speed fell from 62 to 18 and from 71 to 10, and sudden changes of tempo from 26 and 34 to none.
+
 ### Arrival and joining
 
 A kaiju comes from the sea, from the sky or out of the ground (`ringan/src/kedatangan.js`). Yogyakarta has no coast on this map, so the sea is a stage of its own, 5.2 km south of the edge (`ringan/src/laut.js`), and the beast then walks in over the southern border. The Disasters page has the choice, also for a kaiju without the robot, whose story is in `ringan/src/kaiju.js`. Tripods fall from the sky and ships descend.
@@ -128,6 +130,8 @@ Loops are fetched when first heard and dropped after 30 s of silence, because on
 | `ringan/src/mesin.js`, `bahan.js` | Renderer and shaders |
 | `ringan/src/angkutan.js` | Timetable of buses and trains, as functions of the clock |
 | `ringan/src/lalin.js` | Street traffic, traffic lights and level crossings |
+| `ringan/src/kecelakaan.js`, `ambulans.js` | Accidents, the people in them, ambulances and their route. Without drawing, so Node can test them |
+| `ringan/data/rumah-sakit.json` | Hospitals that send an ambulance |
 | `ringan/src/armada.js`, `kendaraan.js` | Places and draws vehicles, trains and walkers |
 | `ringan/src/pejalan.js`, `lapangan.js` | People beside the streets; flights as a function of the clock. Both without drawing, so Node can test them |
 | `ringan/src/halus.js` | Builder for small smooth models |
@@ -173,7 +177,7 @@ Models that carry lamps are lit a little at night through `uB.w` between 0.1 and
 - **Inferred:** the path of a bus between two stops, as described below, and the order of pieces where a train route has gaps. Lines without an interval get one of 20 minutes, or 12 on the UGM campus. An unnamed stop takes the name of the nearest stop or street; stops outside the map have no name and are shown as "beyond this map".
 - **Invented:** train times, traffic light timing, the number of vehicles and people, delays, flights with their stands and liveries, and the running speed between stops. So are the street lamps and the floodlights on sights, parked vehicles, power lines, awnings, shop signs, equipment on roofs, eaves, balconies, porches and other parts on walls, and the colours and window patterns of ordinary buildings. A bus is late only when simulated traffic, a red light or a closed crossing holds it.
 
-- **Simulated:** weather, wind, crowds, flights, street closures, disasters and all damage counts. Nothing of it is a forecast or a warning.
+- **Simulated:** weather, wind, crowds, flights, street closures, accidents and ambulances, disasters and all damage counts. Nothing of it is a forecast or a warning.
 
 The page says this in its help page and under the lists.
 
@@ -184,6 +188,21 @@ About 100 to 600 vehicles exist at a time, in a circle around the view and aroun
 In runs of 24 simulated minutes at four places the mean speed was 19 to 24 km/h, no vehicle passed a red light, and none waited more than a minute. Vehicles still overlap now and then: on average up to one pair in every two snapshots of 420 vehicles.
 
 Bicycles are most common early in the morning and before sunset. They keep to the edge, faster vehicles pass them, and they may use streets that are closed to motor vehicles.
+
+## Accidents and ambulances
+
+Everything here is invented. The rates are chosen so that there is something to see; they are not statistics of Yogyakarta.
+
+![Two paramedics carry somebody on a stretcher to the ambulance, two motorcycles lie on the street](screenshots/ringan/ambulance.jpg)
+
+- **Cause.** Now and then one driver near the view stops paying attention for a few seconds: no braking for the vehicle ahead, red lights or people. If two outlines then touch, `ringan/src/kecelakaan.js` computes the blow from mass, speed and angle. Light vehicles are thrown further and motorcycles fall over. A pedestrian who steps out without looking can be hit too.
+- **Limits by design.** No blood, nobody dies, at most two people are hurt in one accident, and there are at most two open accidents at a time. Motorcycles with a child, buses, becak and horse carts are never involved.
+- **After it.** Wrecks block their lane. Each vehicle nearby samples the path it is going to take, also over a junction, against the outlines of wrecks and people, and looks for the smallest move aside that is free. Traffic passes there, both directions in turn; who finds no room waits, takes another street or turns round. Bystanders stop, and some walk over to help. An unhurt rider gets up.
+- **Ambulance.** `ringan/src/ambulans.js` searches the quickest way over the street graph from the hospital that can be there first, along open streets and in their direction. It drives with siren and red lamps, passes red lights slowly, and other vehicles pull over. The crew treats the injured, carries them in on a stretcher and drives back. Then the street is cleared.
+- **Hospitals.** `ringan/data/rumah-sakit.json` lists OpenStreetMap buildings. The city map has eight; Kalasan, Monjali, Merapi and Sermo have one each. On the other eight maps the ambulance comes from the edge of the map. The name of PKU Muhammadiyah is INFERRED from its address, the others come from the map data. The hospital on the Merapi map has no name there. Whether each one runs an ambulance is UNKNOWN.
+- **Measured in Node** on 28 December 2026, three runs of 7 simulated minutes with 330 vehicles and accidents set to often: 4 to 5 accidents a run, ambulances on their way at 40 to 42 km/h on average, vehicles overlapped a wreck or somebody on the ground for 4 to 6 vehicle-seconds a run, and traffic kept 21 to 22 km/h. One vehicle waited 170 s, the limit after which it is taken away.
+- **Cost.** In Chrome at 1280 x 800 on the laptop used here, one run: a frame took 16.7 ms without and 17.3 ms with two accidents and an ambulance; the script for vehicles and people went from 2.0 to 4.1 ms a frame.
+- **Control.** Transport, page "Accidents": never, sometimes (about every 5 minutes) or often (about every minute), and a button that causes one near the view. `?celaka=sering` sets it from the address. There are no accidents during a disaster, above 10x speed, or where the view is too high for traffic.
 
 ## People
 
@@ -249,7 +268,7 @@ Address options for comparisons: `mutu=rendah`, `sedang`, `tinggi` or `otomatis`
 ```bash
 node --test tests/ringan.test.mjs   # timetable, traffic, file format, words, baked maps
 node ringan/uji/halaman.mjs         # clicks every control in Chrome; needs a served build
-node ringan/uji/halaman.mjs URL bencana   # one part only: ringkas, angkutan, tempat, bencana, jenis, tampilan, lensa, suara, laga, akhir, tenang, udara, orang, raya, telepon, ukuran
+node ringan/uji/halaman.mjs URL bencana   # one part only: ringkas, angkutan, tempat, bencana, jenis, tampilan, lensa, suara, laga, akhir, tenang, udara, insiden, orang, raya, telepon, ukuran
 ```
 
 To compare two builds, `TANPA_PUBLIK=1 npx vite build -c ringan/vite.config.js ringan` puts the code alone in `.cache/ukur/baru`, and this measures it against a kept copy of an older build, one after the other in the same run:

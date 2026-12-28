@@ -6,7 +6,7 @@ import * as THREE from 'three';
  * the opponent and the tail follows the hips. Lengths are in heights of the figure; +z is forward.
  */
 const jepit = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), beda = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), halus = u => u * u * (3 - 2 * u), V3 = () => new THREE.Vector3(), Q4 = () => new THREE.Quaternion();
-const SISI = ['Ka', 'Ki'], TEGAK = new THREE.Vector3(0, 1, 0), A = V3(), B = V3(), C = V3(), K = V3(), U = V3(), F = V3(), T = V3(), N = V3(), q0 = Q4(), q1 = Q4(), q2 = Q4(), q3 = Q4(), qp = Q4();
+const W3 = new Float32Array(3), E3 = new Float32Array(3), R0 = new THREE.Vector3(), SISI = ['Ka', 'Ki'], TEGAK = new THREE.Vector3(0, 1, 0), A = V3(), B = V3(), C = V3(), K = V3(), U = V3(), F = V3(), T = V3(), N = V3(), q0 = Q4(), q1 = Q4(), q2 = Q4(), q3 = Q4(), qp = Q4();
 /** Rotation vector of a quaternion, by the short way, and back. */
 const catat = (q, o, i) => { const s = q.w < 0 ? -1 : 1, l = Math.hypot(q.x, q.y, q.z), k = l < 1e-6 ? 2 * s : s * 2 * Math.atan2(l, s * q.w) / l; o[i] = q.x * k; o[i + 1] = q.y * k; o[i + 2] = q.z * k; };
 const putaran = (x, y, z, q) => { const l = Math.hypot(x, y, z), k = l < 1e-6 ? 0.5 : Math.sin(l / 2) / l; return q.set(x * k, y * k, z * k, Math.cos(l / 2)); };
@@ -19,10 +19,15 @@ function siap({ adegan, klip }) {
   return adegan.userData.siap = { T, no, induk, q, p, dunia, letak, G };
 }
 
+/** Joints that hang on springs: name, swings a second and damping. They follow the motion without falling behind, and swing on when it stops. */
+const IKUT = [[/^(perut|dada|punggung)$/, 4.6, 0.85], [/^lengan/, 3.6, 0.62], [/^siku/, 3.4, 0.55], [/^(tangan|jari)/, 3.2, 0.5], [/^(leher|kepala|samping|muka)/, 3.3, 0.62], [/^(dagu|rahang)/, 5, 0.8], [/^sayap\d/, 1.9, 0.45], [/^kaki\d/, 2.4, 0.5], [/^ekor\d/, 2.6, 0.55]];
+/** A heavy body needs time to give way: motions that begin slowly, [until second, speed at the start]. */
+const BERAT = { kena: [0.16, 0.4], jatuh: [0.24, 0.55] };
+
 export class Raga {
   /** `berhenti`: motions that hold their last picture; all others run on into the stance. `lentur`: share of a shove for each joint of the spine. */
   constructor(model, { berhenti = [], lentur = {}, ekor = [], leher = ['leher', 'kepala'], samping = [], ambang = 0.062, bebas = [] } = {}) {
-    const D = this.D = siap(model), n = this.n = D.T.length; this.akar = new THREE.Group(); this.akar.matrixAutoUpdate = false; this.akar.add(model.adegan); this.berhenti = new Set(berhenti); this.lepasKaki = new Set(bebas); this.ambang = ambang; this.lentur = Object.entries(lentur).map(([k, v]) => [D.no.get(k), v]); this.ekor = ekor.map(k => D.no.get(k)); this.leher = leher.map(k => D.no.get(k)); this.samping = samping.map(L => L.map(k => D.no.get(k)));
+    const D = this.D = siap(model), n = this.n = D.T.length; this.akar = new THREE.Group(); this.akar.matrixAutoUpdate = false; this.akar.add(model.adegan); this.berhenti = new Set(berhenti); this.lepasKaki = new Set(bebas); this.ambang = ambang; this.lentur = Object.entries(lentur).map(([k, v]) => [D.no.get(k), v]); this.ekor = ekor.map(k => D.no.get(k)); this.leher = leher.map(k => D.no.get(k)); this.samping = samping.map(L => L.map(k => D.no.get(k))); this.ikutan = []; for (const [pola, f, z] of IKUT) D.T.forEach((b, i) => { if (pola.test(b.name)) this.ikutan.push({ i, w: 6.283 * f, z, y: Q4(), v: V3(), lalu: Q4(), siap: false }); });
     this.Q = new Float32Array(n * 4); this.P = new Float32Array(n * 3); this.S = new Float32Array(n).fill(1); this.Qo = new Float32Array(n * 4); this.Ql = new Float32Array(n * 4); this.Po = new Float32Array(n * 3); this.x0 = new Float32Array(n * 6); this.x1 = new Float32Array(n * 6); this.to = 1e3; this.lam = 15; this.dtl = 0; this.ada = false;
     this.nama = null; this.t = 0; this.laju = 1; this.cepat = 1; this.ulang = false; this.tahan = null; this.beku = false; this.pg = V3(); this.vg = V3(); this.pk = V3(); this.vk = V3(); this.getar = 0; this.umur = 0; this.turun = 0; this.tekan = 0; this.vt = 0; this.mata = [0, 0]; this.lihat = null; this.arahEkor = null; this.vx = this.vz = 0;
     this.kaki = SISI.map(k => { const i = ['akar', 'pinggul', 'paha' + k, 'betis' + k, 'telapak' + k, 'ujung' + k].map(q => D.no.get(q)); return { k, i, a: D.p[i[3]].length(), b: D.p[i[4]].length(), jari: D.letak[i[5]].y, maju: new THREE.Vector3(0, 0, 1).applyQuaternion(D.dunia[i[4]].clone().invert()), pos: V3(), q: Q4(), arah: 0, o: V3(), oy: 0, qo: Q4(), kunci: false, L: V3(), Ly: 0, langkah: 0, dari: V3(), dariY: 0, udara: 1, mati: false, klip: V3(), klipQ: Q4(), klipY: 0 }; });
@@ -34,19 +39,20 @@ export class Raga {
     if (!this.D.G[nama]) throw new Error(`no motion ${nama}`); if (ulang && this.ulang && this.nama === nama) { this.laju = laju; return; } this.nama = nama; this.klip = this.D.G[nama]; this.t = mulai; this.ulang = ulang; this.laju = laju; this.cepat = 1; this.tahan = tahan; this.beku = false; this.campur = campur; this.baru = true;
   }
   /** Forgets where the feet and the tail were, after a cut. */
-  lompat() { this.lalu = null; this.sudahTapak = this.kini = false; this.vx = this.vz = this.va = 0; this.arahEkor = null; for (const f of this.kaki) { f.kunci = false; f.langkah = 0; } }
+  lompat() { this.lalu = null; this.sudahTapak = this.kini = false; this.vx = this.vz = this.va = 0; this.ax = this.az = this.miringX = this.miringZ = 0; for (const s of this.ikutan) s.siap = false; this.arahEkor = null; for (const f of this.kaki) { f.kunci = false; f.langkah = 0; } }
   lepas() { this.tahan = null; this.laju = Math.abs(this.laju); }
   /** A push in a direction of the world, felt by the spine; 1 is a hard blow. */
   dorong(x, z, k = 1) { const l = Math.hypot(x, z) || 1, a = this.arah || 0, s = Math.sin(a), c = Math.cos(a), lx = (x * c - z * s) / l, lz = (x * s + z * c) / l; this.vg.x += lz * 3.4 * k; this.vg.z -= lx * 3.4 * k; this.vg.y += (lx * 1.6 + (Math.random() - 0.5) * 1.4) * k; }
   /** The body sinks into its knees, as after a landing. */
   tindih(k = 1) { this.vt -= 0.62 * k; }
+  irama() { const b = BERAT[this.nama]; return b && this.t < b[0] ? b[1] + (1 - b[1]) * halus(this.t / b[0]) : 1; }
   maju(dt) {
-    this.umur += dt; if (this.beku) return; const { L } = this.klip; let t = this.t + dt * this.laju * this.cepat; if (this.ulang) t = ((t % L) + L) % L; else if (this.tahan && t > this.tahan[1]) { t = this.tahan[1]; this.laju = -Math.abs(this.laju); } else if (this.tahan && this.laju < 0 && t < this.tahan[0]) { t = this.tahan[0]; this.laju = Math.abs(this.laju); } else if (t >= L && !this.berhenti.has(this.nama)) { this.main('siaga', { ulang: true, campur: 0.35 }); return; } this.t = jepit(t, 0, L);
+    this.umur += dt; if (this.beku) return; const { L } = this.klip; let t = this.t + dt * this.laju * this.cepat * this.irama(); if (this.ulang) t = ((t % L) + L) % L; else if (this.tahan && t > this.tahan[1]) { t = this.tahan[1]; this.laju = -Math.abs(this.laju); } else if (this.tahan && this.laju < 0 && t < this.tahan[0]) { t = this.tahan[0]; this.laju = Math.abs(this.laju); } else if (t >= L && !this.berhenti.has(this.nama)) { this.main('siaga', { ulang: true, campur: 0.35 }); return; } this.t = jepit(t, 0, L);
   }
   contoh(k, t) { const { Q, P, S, D } = this; for (let i = 0; i < this.n; i++) { D.p[i].toArray(P, i * 3); S[i] = 1; } for (const [i, f] of k.R) Q.set(f.evaluate(t), i * 4); for (const [i, f] of k.P) P.set(f.evaluate(t), i * 3); for (const [i, f] of k.S) S[i] = f.evaluate(t)[0]; }
   /** Difference between the picture shown last and the new motion, with its speed; it fades without a jump in either. */
   sambung() {
-    const { n, Q, P, Qo, Ql, Po, x0, x1 } = this, lam = this.lam = 4.74 / Math.max(0.02, this.campur), g = 1 / 60, w = new Float32Array(3), Qn = Q.slice(), r = this.ulang || this.t + g < this.klip.L ? this.laju * this.cepat : 0; this.to = 0; const P0 = P.slice(); this.contoh(this.klip, r ? jepit(this.t + g * Math.sign(r), 0, this.klip.L) : this.t);
+    const { n, Q, P, Qo, Ql, Po, x0, x1 } = this, lam = this.lam = 4.74 / Math.max(0.02, this.campur), g = 1 / 60, w = new Float32Array(3), Qn = Q.slice(), r = this.ulang || this.t + g < this.klip.L ? this.laju * this.cepat * this.irama() : 0; this.to = 0; const P0 = P.slice(); this.contoh(this.klip, r ? jepit(this.t + g * Math.sign(r), 0, this.klip.L) : this.t);
     for (let i = 0; i < n; i++) { const a = i * 4, b = i * 6; q0.fromArray(Qn, a).invert(); q1.fromArray(Qo, a).multiply(q0); catat(q1, x0, b); if (this.dtl > 0) { q2.fromArray(Ql, a).invert(); catat(q1.fromArray(Qo, a).multiply(q2), w, 0); } else w.fill(0); const v = [w[0] / (this.dtl || 1), w[1] / (this.dtl || 1), w[2] / (this.dtl || 1)]; catat(q1.fromArray(Q, a).multiply(q0), w, 0); const besar = 3 + 1.4 * lam * Math.hypot(x0[b], x0[b + 1], x0[b + 2]); for (let j = 0; j < 3; j++) { x1[b + j] = jepit(v[j] - w[j] / g * Math.abs(r), -besar, besar) + lam * x0[b + j]; x0[b + 3 + j] = Po[i * 3 + j] - P0[i * 3 + j]; x1[b + 3 + j] = lam * x0[b + 3 + j]; } }
     Q.set(Qn); P.set(P0); this.contoh(this.klip, this.t);
   }
@@ -59,11 +65,24 @@ export class Raga {
     const { n, D, Q, P, S, Qo, Ql, Po, x0, x1 } = this, { T } = D, bebas = this.lepasKaki.has(this.nama); this.qw = W.q; this.arah = W.arah; this.s = W.s; if (dt > 0) { const k = 1 - Math.exp(-dt * 10), l = this.lalu; if (l) { this.vx += ((W.x - l[0]) / dt - this.vx) * k; this.vz += ((W.z - l[1]) / dt - this.vz) * k; } this.lalu = [W.x, W.z]; }
     this.contoh(this.klip, this.t); const baru = this.baru; if (baru) { this.baru = false; if (this.ada && this.campur) this.sambung(); else this.to = 1e3; } this.to += dt; const e = Math.exp(-this.lam * this.to), hidup = this.lam * this.to < 10; if (dt > 0) { Ql.set(Qo); this.dtl = dt; }
     for (let i = 0; i < n; i++) { const b = i * 6, t = this.to, o = T[i]; q0.fromArray(Q, i * 4); o.position.fromArray(P, i * 3); if (hidup) { q0.premultiply(putaran((x0[b] + x1[b] * t) * e, (x0[b + 1] + x1[b + 1] * t) * e, (x0[b + 2] + x1[b + 2] * t) * e, q1)); o.position.x += (x0[b + 3] + x1[b + 3] * t) * e; o.position.y += (x0[b + 4] + x1[b + 4] * t) * e; o.position.z += (x0[b + 5] + x1[b + 5] * t) * e; } q0.toArray(Qo, i * 4); o.position.toArray(Po, i * 3); o.quaternion.copy(q0); o.scale.setScalar(S[i]); }
-    this.ada = true; if (!bebas) { this.pegas(dt, W); this.tatap(dt, W); this.ikutEkor(dt); }
+    this.ada = true; this.ayun(dt, W, bebas); if (!bebas) { this.pegas(dt, W); this.tatap(dt, W); this.ikutEkor(dt); }
     this.akar.matrix.compose(A.set(W.x, W.y, W.z), W.q, B.setScalar(W.s)); this.akar.matrixWorldNeedsUpdate = true; this.akar.updateMatrixWorld(true); if (bebas) { for (const f of this.kaki) { f.kunci = false; f.langkah = 0; T[f.i[4]].getWorldPosition(f.pos); this.putarW(f.i[4], f.q); f.arah = this.hadapKaki(f, f.q); } return; } this.tapak(dt, W, baru); this.akar.updateMatrixWorld(true);
   }
+  /** Arms, neck, wings and tail as springs around the motion. */
+  ayun(dt, W, lekat) {
+    const { T } = this.D; for (const s of this.ikutan) {
+      const q = T[s.i].quaternion; if (lekat || !s.siap) { s.y.copy(q); s.lalu.copy(q); s.v.set(0, 0, 0); s.siap = true; continue; } if (dt > 0) {
+        catat(q1.copy(q).multiply(q2.copy(s.lalu).invert()), W3, 0); const w = s.w * W.tempo, c = 2 * s.z * w, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; for (let j = 1; j <= n; j++) { q3.copy(s.lalu).slerp(q, j / n); catat(q3.multiply(q2.copy(s.y).invert()), E3, 0); s.v.x += (w * w * E3[0] + c * (W3[0] / dt - s.v.x)) * h; s.v.y += (w * w * E3[1] + c * (W3[1] / dt - s.v.y)) * h; s.v.z += (w * w * E3[2] + c * (W3[2] / dt - s.v.z)) * h; s.y.premultiply(putaran(s.v.x * h, s.v.y * h, s.v.z * h, q2)).normalize(); } s.lalu.copy(q);
+      } q.copy(s.y);
+    }
+  }
+  /** Where the trunk wants to rest: into the way it goes, into a bend, and never quite still. */
+  condong(dt, W) {
+    if (dt > 0) { const k = 1 - Math.exp(-dt * 5), s = W.s, c = Math.cos(W.arah), d = Math.sin(W.arah), [ox, oz] = this.lajuLalu ||= [this.vx, this.vz], ax = (this.vx - ox) / dt, az = (this.vz - oz) / dt; this.lajuLalu[0] = this.vx; this.lajuLalu[1] = this.vz; const maju = (v, w) => (v * d + w * c) / s, kiri = (v, w) => (v * c - w * d) / s; this.miringX = (this.miringX || 0) + (jepit(0.22 * maju(this.vx, this.vz) + 0.05 * maju(ax, az), -0.22, 0.22) - (this.miringX || 0)) * k; this.miringZ = (this.miringZ || 0) + (jepit(-0.16 * kiri(this.vx, this.vz) - 0.04 * kiri(ax, az) - 0.05 * (this.va || 0), -0.16, 0.16) - (this.miringZ || 0)) * k; }
+    const u = this.umur * W.tempo; return R0.set(this.miringX + 0.012 * Math.sin(u * 1.31) + 0.007 * Math.sin(u * 2.17 + 1), jepit(0.1 * (this.va || 0), -0.2, 0.2) + 0.016 * Math.sin(u * 0.83 + 2), this.miringZ + 0.013 * Math.sin(u * 0.97 + 4) + 0.006 * Math.sin(u * 1.9));
+  }
   pegas(dt, W) {
-    const w = 11.5 * W.tempo, { pg, vg, pk, vk } = this; let sisa = dt; while (sisa > 1e-6) { const h = Math.min(sisa, 1 / 90); sisa -= h; for (const k of ['x', 'y', 'z']) { vg[k] += (-w * w * pg[k] - 0.62 * w * vg[k]) * h; pg[k] += vg[k] * h; vk[k] += (w * w * 1.7 * (pg[k] * 1.15 - pk[k]) - 0.8 * w * vk[k]) * h; pk[k] += vk[k] * h; } this.vt += (-190 * this.tekan - 17 * this.vt) * h; this.tekan = jepit(this.tekan + this.vt * h, -0.09, 0.03); }
+    const w = 11.5 * W.tempo, { pg, vg, pk, vk } = this, diam = this.condong(dt, W); let sisa = dt; while (sisa > 1e-6) { const h = Math.min(sisa, 1 / 90); sisa -= h; for (const k of ['x', 'y', 'z']) { vg[k] += (w * w * (diam[k] - pg[k]) - 0.62 * w * vg[k]) * h; pg[k] += vg[k] * h; vk[k] += (w * w * 1.7 * (pg[k] * 1.15 - pk[k]) - 0.8 * w * vk[k]) * h; pk[k] += vk[k] * h; } this.vt += (-190 * this.tekan - 17 * this.vt) * h; this.tekan = jepit(this.tekan + this.vt * h, -0.09, 0.03); }
     this.getar *= Math.exp(-4 * dt); const g = this.getar * 0.035, u = this.umur, gx = g * (Math.sin(u * 47) + 0.6 * Math.sin(u * 31 + 1)), gz = g * (Math.sin(u * 41 + 2) + 0.6 * Math.sin(u * 27)); if (Math.abs(pg.x) + Math.abs(pg.y) + Math.abs(pg.z) + Math.abs(pk.x) + Math.abs(pk.z) + g < 1e-4) return;
     this.lentur.forEach(([i, k], j) => { const p = j < 2 ? pg : pk; if (k) this.tambahW(i, q1.copy(W.q).multiply(putaran(jepit(p.x, -0.9, 0.9) * k + (j === 1 ? gx : 0), jepit(p.y, -0.9, 0.9) * k, jepit(p.z, -0.9, 0.9) * k + (j === 1 ? gz : 0), q2)).multiply(q2.copy(W.q).invert())); });
   }

@@ -22,6 +22,10 @@ export const TIPE = {
     atas: [[-2.38, 0.86], [-2.3, 0.97], [-1.74, 1.03], [-1.02, 1.36], [-0.5, 1.44], [0.05, 1.45], [0.4, 1.38], [1.12, 0.98], [1.7, 0.91], [2.2, 0.77], [2.36, 0.65]], sabuk: [[-2.38, 0.82], [-2.2, 0.9], [-1.74, 0.95], [0, 0.92], [1.12, 0.9], [1.7, 0.85], [2.2, 0.72], [2.36, 0.61]] },
   pikap: { w: 0.9, rw: 0.67, r: 0.37, roda: [-1.36, 1.5], ambang: 0.34, hitam: true, bak: [-2.4, -0.92], tiang: [[0.14, 0.23]], kaca: [-0.68, 1.24], depan: [0.7, 1.3], blkg: [-0.83, -0.72],
     atas: [[-2.48, 1.08], [-2.4, 1.09], [-0.92, 1.1], [-0.83, 1.12], [-0.72, 1.62], [-0.45, 1.72], [0.2, 1.75], [0.45, 1.72], [0.7, 1.64], [1.3, 1.2], [1.85, 1.14], [2.26, 1.02], [2.42, 0.87]], sabuk: [[-2.48, 1.05], [-0.9, 1.07], [1.3, 1.07], [1.85, 1.04], [2.26, 0.95], [2.42, 0.83]] },
+  /* A van with a closed body, two red stripes and a lamp bar; red lamps are those that the traffic law gives to ambulances */
+  ambulans: { w: 0.94, rw: 0.79, r: 0.33, roda: [-1.55, 1.62], ambang: 0.25, tiang: [[0.52, 0.62]], kaca: [0.62, 1.72], depan: [1.18, 1.95], blkg: [-2.58, -2.42],
+    atas: [[-2.62, 1.3], [-2.58, 1.62], [-2.42, 2.1], [-1.9, 2.2], [0, 2.22], [0.8, 2.2], [1.18, 2.08], [1.95, 1.22], [2.3, 1.07], [2.5, 0.92], [2.6, 0.78]], sabuk: [[-2.62, 1.22], [-2.4, 1.24], [0, 1.2], [1.95, 1.12], [2.3, 1.0], [2.5, 0.88], [2.6, 0.74]],
+    hias(B, rinci) { for (const s of [-1, 1]) for (const [y, h] of [[0.98, 0.13], [0.86, 0.045]]) B.balok(-2.28, 1.12, y, y + h, Math.min(s * 0.9, s * 0.956), Math.max(s * 0.9, s * 0.956), 0xc3201b); B.balok(0.78, 1.02, 2.17, 2.25, -0.6, 0.6, 0x23262a); if (rinci > 1) for (const z of [-0.3, 0.3]) B.balok(-2.63, -2.6, 1.35, 1.85, z - 0.24, z + 0.24, 0x15181b, { k: KACA }); } },
 };
 
 const jepit = v => Math.max(0, Math.min(1, v)), halus = v => { v = jepit(v); return v * v * (3 - 2 * v); }, campur = (a, b, t) => a + (b - a) * t;
@@ -103,7 +107,7 @@ function rakit(jenis, rinci, satuan) {
 
 /** rinci 2: close to the camera; 1: across the street and in car parks; 0: a car park seen from above. */
 export function mobil(jenis, rinci = 2, satuan = 0.0005) {
-  const B = rakit(jenis, rinci, satuan), { P, N, I } = B;
+  const B = rakit(jenis, rinci, satuan), { P, N, I } = B; TIPE[jenis].hias?.(B, rinci);
   // Plates of both sides share one builder, so turn each triangle to the side its normals point to
   for (let i = 0; i < I.length; i += 3) {
     const [a, b, c] = [I[i], I[i + 1], I[i + 2]], u = P[b].map((v, k) => v - P[a][k]), w = P[c].map((v, k) => v - P[a][k]), n = [0, 1, 2].map(k => N[a][k] + N[b][k] + N[c][k]);
