@@ -21,7 +21,7 @@ Jogjarama shows Yogyakarta in 3D in the browser: the city and twelve smaller map
 |---|---|
 | `ringan/src/` | The page: renderer, traffic, timetable, disasters, robot battle, interface |
 | `ringan/bake/` | Node scripts that turn map data into tiles, routes and sounds |
-| `ringan/blender/` | Blender scripts for the attackers and the robot |
+| `ringan/blender/` | Blender scripts for the attackers and the robots |
 | `ringan/uji/halaman.mjs` | Page test in Chrome |
 | `src/world/landmarks/yogya/` | Builders of the landmarks, run while baking |
 | `src/data/yogya-maps.js` | Registry of the 13 maps and their 76 places |

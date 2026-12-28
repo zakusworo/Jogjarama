@@ -4,7 +4,7 @@
 
 Jogjarama is a living model of Yogyakarta that runs in the browser. The name joins Jogja with panorama and diorama, and the page works like both: look over the whole city, or lean in until it seems to be a miniature on a table.
 
-The city map runs from UGM to the southern wall of the Kraton and Kotagede, at full scale, with traffic, buses, trains, people on foot and on bicycles, weather, day and night. Twelve smaller maps cover the rest of the province, from Gunung Merapi to the south coast. There is also a kaiju, and a robot to stop it.
+The city map runs from UGM to the southern wall of the Kraton and Kotagede, at full scale, with traffic, buses, trains, people on foot and on bicycles, weather, day and night. Twelve smaller maps cover the rest of the province, from Gunung Merapi to the south coast. There are also kaiju, and two robots to stop them.
 
 ## Start
 
@@ -95,7 +95,7 @@ Pick a date on the Day page and the city celebrates it. On 25 December Santa and
 
 There are nineteen disasters: four earthquakes, among them the one of 27 May 2006, an eruption of Merapi, two storms, three meteors, two nuclear explosions and seven invented attacks. One button repairs the city.
 
-Jagabaya, a giant robot in the manner of tokusatsu series, fights the kaiju, the tripods, the saucers or the mothership. The kaiju rises from the sea, falls from the sky or breaks out of the ground. Five machines join in the sky in time with the music, and there are 17 endings. Choose who wins, or leave it open.
+Two giant robots in the manner of tokusatsu series, Jagabaya with a keris and Rimbaraya with a trident, fight the kaiju, a three-headed dragon, a steel kaiju, a giant river crab, the tripods, the saucers or the mothership. A kaiju rises from the sea, falls from the sky or breaks out of the ground. Five machines join in the sky in time with the music, and there are 17 endings. Choose who wins, or leave it open.
 
 ![The robot fires a beam at the kaiju over the roofs around Tugu](docs/screenshots/ringan/robot-beam.jpg)
 

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import { AKHIR, cocok, HASIL, LAWAN, pilihAkhir } from '../ringan/src/akhir.js';
+import { AKHIR, cocok, HASIL, LAWAN, pilihAkhir, pilihRobot, ROBOT } from '../ringan/src/akhir.js';
+import { MAKHLUK } from '../ringan/src/makhluk.js';
 import { berikutnya, berjalan, jamTeks, kedatangan, Lintasan, posisi, susunLayanan } from '../ringan/src/angkutan.js';
 import { Lalin, ramai } from '../ringan/src/lalin.js';
 import { Lapangan, SELANG } from '../ringan/src/lapangan.js';
@@ -180,7 +181,7 @@ const glb = id => { const b = fs.readFileSync(new URL(`../ringan/public/model/${
 const larik = ({ j, d }, i) => { const a = j.accessors[i], v = j.bufferViews[a.bufferView], T = { 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType], n = a.count * { SCALAR: 1, VEC3: 3 }[a.type], o = (v.byteOffset || 0) + (a.byteOffset || 0); return new T(d.buffer.slice(d.byteOffset + o, d.byteOffset + o + n * T.BYTES_PER_ELEMENT)); };
 
 test('every attacker has a model with the parts and pictures the engine asks for', () => {
-  const bagian = { kaiju: ['rahang', 'ekor11', 'telapakKi', 'jariKa', 'ujungKi'], titan: ['rahang', 'ekor11', 'telapakKi', 'jariKa', 'ujungKi'], tripod: ['badan', 'paha', 'betis', 'lutut', 'telapak'], induk: ['Induk'], piring: ['Piring'], meteor: ['Meteor'] };
+  const bagian = { kaiju: ['rahang', 'ekor11', 'telapakKi', 'jariKa', 'ujungKi'], titan: ['rahang', 'ekor11', 'telapakKi', 'jariKa', 'ujungKi'], naga: ['rahang', 'ekor11', 'mukaKi', 'mukaKa', 'daguKi', 'sayap3Ka', 'ujungKi'], baja: ['rahang', 'ekor11', 'telapakKi', 'jariKa', 'ujungKi'], yuyu: ['rahang', 'ekor11', 'jariKa', 'kaki2Ki', 'ujungKi'], tripod: ['badan', 'paha', 'betis', 'lutut', 'telapak'], induk: ['Induk'], piring: ['Piring'], meteor: ['Meteor'] };
   for (const [id, nama] of Object.entries(bagian)) {
     const m = glb(id), ada = m.j.nodes.map(n => n.name); for (const n of nama) assert.ok(ada.includes(n), `${id} has no part ${n}`); assert.ok(m.besar < 6e6, `${id} is ${m.besar} bytes`); assert.equal(m.j.images.length, 4, `${id}: colour, relief, surface and glow`);
   }
@@ -201,7 +202,7 @@ const terbalik = (m, p) => balik(larik(m, p.attributes.POSITION), larik(m, p.ind
 };
 
 test('no piece of an attacker is turned inside out', () => { // such pieces are baked black
-  for (const id of ['kaiju', 'titan', 'tripod', 'meteor', 'robot']) { const m = glb(id); for (const { name, primitives: [p] } of m.j.meshes) { const [salah, semua] = terbalik(m, p); assert.ok(salah <= semua * 0.02, `${id} ${name}: ${salah} of ${semua} pieces`); } }
+  for (const id of ['kaiju', 'titan', 'naga', 'baja', 'yuyu', 'tripod', 'meteor', 'robot', 'rimbaraya']) { const m = glb(id); for (const { name, primitives: [p] } of m.j.meshes) { const [salah, semua] = terbalik(m, p); assert.ok(salah <= semua * 0.02, `${id} ${name}: ${salah} of ${semua} pieces`); } }
 });
 
 test('the text on a line code is readable on every line colour', () => {
@@ -276,13 +277,19 @@ test('the joining scene, its motion and its music share one clock', () => {
 
 test('the kaiju has every motion the scenes ask for, and its loops close', () => {
   const kode = ['laga', 'kedatangan', 'kaiju', 'efek', 'petarung'].map(sumber).join(''), minta = new Set([...kode.matchAll(/\bm\.main\('(\w+)'/g)].map(m => m[1])); assert.ok(minta.size > 9, [...minta].join());
-  for (const id of ['kaiju', 'titan']) { const m = glb(id), G = new Map(m.j.animations.map(a => [a.name, a])); for (const k of [...minta, 'siaga', 'jalan', 'goyah', 'jatuh', 'bangun', 'gali', 'cakarKi', 'ekor', 'seruduk']) assert.ok(G.has(k), `${id} ${k}`);
+  for (const id of ['kaiju', 'titan', 'naga', 'baja', 'yuyu']) { const m = glb(id), G = new Map(m.j.animations.map(a => [a.name, a])); for (const k of [...minta, 'siaga', 'jalan', 'goyah', 'jatuh', 'bangun', 'gali', 'cakarKi', 'ekor', 'seruduk']) assert.ok(G.has(k), `${id} ${k}`);
     for (const k of ['siaga', 'jalan', 'goyah', 'meringkuk', 'lontar', 'gali']) for (const { sampler, target } of G.get(k).channels) { if (target.path !== 'rotation') continue; const a = m.j.accessors[G.get(k).samplers[sampler].output], v = m.j.bufferViews[a.bufferView], o = m.d.byteOffset + (v.byteOffset || 0) + (a.byteOffset || 0), f = i => m.d.buffer.slice(o + i * 16, o + i * 16 + 16), [p, q] = [new Float32Array(f(0)), new Float32Array(f(a.count - 1))], dot = Math.abs(p[0] * q[0] + p[1] * q[1] + p[2] * q[2] + p[3] * q[3]); assert.ok(dot > 0.9995, `${id} ${k} ${m.j.nodes[target.node].name} jumps at its end`); } }
 });
 
-test('the robot has every motion and joint the battle asks for', () => {
-  const m = glb('robot'), gerak = m.j.animations.map(a => a.name), ada = m.j.nodes.map(n => n.name), kode = sumber('laga') + sumber('petarung') + sumber('gabung'); assert.ok(m.besar < 6e6, `${m.besar} bytes`); let n = 0; for (const q of kode.matchAll(/\bR\.main\(([^,)]+)/g)) for (const [, k] of q[1].matchAll(/'(\w+)'/g)) { n++; assert.ok(gerak.includes(k), k); } assert.ok(n > 30, `${n} motions found`); for (const k of ['Jagabaya', 'Keris', 'keris', 'kepala', 'bahuKa', 'bahuKi', 'pahaKa', 'pahaKi', 'tanganKa', 'tanganKi']) assert.ok(ada.includes(k), k);
+test('every kaiju is complete: size, voice, mouths on joints it has, words and a picture', async () => {
+  const { KATA } = await import('../ringan/src/bahasa.js'), L = Object.keys(LAWAN).filter(k => LAWAN[k].jenis === 'kaiju'), file = { kaijuTitan: 'titan' }; assert.deepEqual(Object.keys(MAKHLUK).sort(), [...L].sort());
+  for (const k of L) { const q = MAKHLUK[k], ada = glb(file[k] || k).j.nodes.map(n => n.name); for (const n of [...q.mulut.map(p => p[0]), ...(q.samping || []).flat()]) assert.ok(ada.includes(n), `${k} ${n}`); assert.ok(['api', 'zamrud', 'sinar', 'air'].includes(q.napas.gaya)); if (q.prof) for (const n of ['H', 'speed', 'breathEvery', 'lifetime', 'count']) assert.ok(q.prof[n] > 0, `${k} ${n}`); for (const b of ['en', 'id']) assert.ok(KATA[b][k] && KATA[b][`${k}I`], `${b} ${k}`); assert.ok(fs.existsSync(new URL(`../ringan/public/gambar/${k}.webp`, import.meta.url)), `${k} has no picture`); }
+  for (const r of Object.keys(ROBOT)) for (const b of ['en', 'id']) assert.ok(KATA[b][`s-${r}`], r); assert.equal(pilihRobot('../x'), 'jagabaya'); assert.equal(pilihRobot('rimbaraya'), 'rimbaraya'); assert.equal(pilihRobot('acak', () => 0.999999), 'rimbaraya'); assert.ok(!cocok('hangus', 'yuyu') && cocok('hangus', 'naga'), 'water does not burn');
 });
+
+test('every robot has every motion and joint the battle asks for', () => { for (const { model } of Object.values(ROBOT)) {
+  const m = glb(model), gerak = m.j.animations.map(a => a.name), ada = m.j.nodes.map(n => n.name), kode = sumber('laga') + sumber('petarung') + sumber('gabung'); assert.ok(m.besar < 6e6, `${m.besar} bytes`); let n = 0; for (const q of kode.matchAll(/\bR\.main\(([^,)]+)/g)) for (const [, k] of q[1].matchAll(/'(\w+)'/g)) { n++; assert.ok(gerak.includes(k), k); } assert.ok(n > 30, `${n} motions found`); for (const k of ['Jagabaya', 'Keris', 'keris', 'kepala', 'bahuKa', 'bahuKi', 'pahaKa', 'pahaKi', 'tanganKa', 'tanganKi']) assert.ok(ada.includes(k), k);
+} });
 
 const bandara = () => new Lapangan(JSON.parse(baca('glagah', 'peta.json.gz')).bandara), adaGlagah = fs.existsSync(new URL('glagah/peta.json.gz', PETA));
 test('aircraft move without jumps, keep apart and stay parked at night', { skip: !adaGlagah && 'not baked; run npm run bake' }, () => {

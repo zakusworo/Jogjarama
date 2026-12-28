@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { U } from './bahan.js';
 
 const F = 12;
-/** Kinds of puff: how the shader moves and paints it. */
+/** Kinds of puff: how the shader moves and paints it. Fire and flashes with a seed above 1 are green. */
 export const Z = { debu: 0, asap: 1, api: 2, bunga: 3, tudung: 4, batang: 5, bola: 6, puing: 7, abu: 8, warna: 9, air: 10, kembang: 11 };
 /** Seeds that give coloured smoke (`warna`) one of its colours: red, green, indigo, ivory, gold. */
 export const bibitWarna = i => (i + 0.02 + Math.random() * 0.96) / 5;
@@ -27,8 +27,8 @@ void main(){
   if (K > 2.5 && K < 3.5) { a = 1. - r; o = vec4(vec3(1., .62, .22) * a * (1. - u) * 2., 0.); return; }
   if (K > 10.5) { a = 1. - r; int i = int(vP.z * 7.); vec3 w = i == 0 ? vec3(1., .16, .1) : i == 1 ? vec3(1., .72, .2) : i == 2 ? vec3(.2, 1., .35) : i == 3 ? vec3(.25, .55, 1.) : i == 4 ? vec3(.85, .3, 1.) : i == 5 ? vec3(1., .95, .85) : vec3(1., .45, .65); float kerlip = u < .6 ? 1. : .55 + .45 * sin(u * 90. + vP.z * 900.); o = vec4((w * a * 1.5 + vec3(pow(a, 5.))) * (1. - u * u) * kerlip * 1.7 * mix(1., .1 + .9 * smoothstep(.02, .2, u), vP.w), 0.); /* the sparks of a fresh burst lie on one spot and would add up to a white disc */ return; }
   if (K > 6.5 && K < 7.5) { if (max(abs(q.x), abs(q.y)) > .55) discard; c = vec3(.16, .14, .12) * (uSunC * .5 + uSky); a = 1. - smoothstep(.8, 1., u); }
-  else if (K > 1.5 && K < 2.5) { float f = smoothstep(1., .1, r + n * .5) * (1. - u) * (1. - .4 * u); vec3 w = mix(vec3(1.5, .28, .03), vec3(2.4, 1.5, .5), f * f); o = vec4(w * f * .9, f * .25); return; }
-  else if (K > 5.5 && K < 6.5) { float f = smoothstep(1., .5, r); o = vec4(mix(vec3(3., 1.1, .3), vec3(4., 3.6, 3.), 1. - u) * f * (1. - u * u), f * (1. - u)); return; }
+  else if (K > 1.5 && K < 2.5) { float f = smoothstep(1., .1, r + n * .5) * (1. - u) * (1. - .4 * u); vec3 w = mix(vec3(1.5, .28, .03), vec3(2.4, 1.5, .5), f * f); if (vP.z > 1.) w = w.brg; o = vec4(w * f * .9, f * .25); return; }
+  else if (K > 5.5 && K < 6.5) { float f = smoothstep(1., .5, r); vec3 w = mix(vec3(3., 1.1, .3), vec3(4., 3.6, 3.), 1. - u); if (vP.z > 1.) w = w.brg; o = vec4(w * f * (1. - u * u), f * (1. - u)); return; }
   else { // a soft ball lit by the sun, so clouds have a bright and a dark side
     vec3 N = normalize(vec3(q * (1. - .35 * n), sqrt(max(0., 1. - r * r)))), W = N * mat3(viewMatrix); float l = clamp(dot(W, uSun) * .55 + .45, 0., 1.);
     vec3 b = K < .5 ? vec3(.40, .35, .29) : K < 1.5 ? mix(vec3(.05, .047, .045), vec3(.22, .21, .21), u) : K > 9.5 ? vec3(.8, .86, .88) : K > 8.5 ? asapWarna(vP.z) : K > 7.5 ? vec3(.27, .265, .26) : mix(vec3(.34, .28, .24), vec3(.5, .47, .45), .5 + .5 * q.y);

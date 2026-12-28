@@ -1,4 +1,6 @@
-"""Models, rigs and animates the giant robot Jagabaya: blender -b --python robot.py -- robot <out.glb> [uTEXTURE] [kasar] [gerak] [hanya=a,b] [foto=FOLDER] [simpan=FILE.blend] [dari=FILE.blend]
+"""Models, rigs and animates the giant robots: blender -b --python robot.py -- robot <out.glb> [rimbaraya] [uTEXTURE] [kasar] [gerak] [hanya=a,b] [foto=FOLDER] [simpan=FILE.blend] [dari=FILE.blend]
+
+Without `rimbaraya` it makes Jagabaya; with it, the plates come from rimbaraya.py and all else stays the same.
 
 The design is our own. Five machines make it up: the red one is head and trunk, and each limb has its own colour. The
 shoulders are three-tiered roofs, crest and chest plate have the outline of a gunungan, and the sword is a wavy keris.
@@ -18,12 +20,14 @@ import gerak as G
 import mesin as M
 import pahat as P
 from gerak import Gerak, putar, sebagian, Rx, Ry, Rz
+from lempeng import Bagian, bahan_cepat, bersih, geser, kotak8, kulit
 from pahat import catat, halus
 
 A = M.A
 KASAR, SIMPAN, DARI, HANYA = 'kasar' in A, *(next((a[len(k):] for a in A if a.startswith(k)), None) for k in ('simpan=', 'dari=', 'hanya='))
 MERAH, GADING, NILA, EMAS, BAJA, HITAM, BILAH, HIJAU = range(10, 18)
 M.CAT.update({MERAH: ((0.42, 0.016, 0.014), 0.3, 0.25), GADING: ((0.60, 0.575, 0.50), 0.36, 0.1), NILA: ((0.024, 0.062, 0.205), 0.32, 0.3), EMAS: ((0.66, 0.39, 0.085), 0.27, 0.95), BAJA: ((0.085, 0.09, 0.1), 0.46, 0.75), HITAM: ((0.022, 0.022, 0.027), 0.3, 0.35), BILAH: ((0.50, 0.51, 0.54), 0.2, 0.95), HIJAU: ((0.012, 0.125, 0.07), 0.32, 0.3)})
+TEBAL = {'siku': (1.15, 1.15), 'tangan': (1.2, 1.2), 'lengan': (1.1, 1.12), 'betis': (1.1, 1.16), 'telapak': (1.08, 1.12), 'paha': (1.06, 1.14)}  # limbs are drawn slim and thickened around their joints
 PIJAR, MATA = 0.62, 1.0  # glow numbers: blue-white lamps, amber eyes
 
 # joint of every bone and the bone it hangs from; the side bones are written for the left
@@ -37,90 +41,6 @@ for k_, s_ in (('Ki', 1), ('Ka', -1)):
 TULANG['keris'] = ('tanganKa', (-0.196, 0.394, 0.004))
 TULANG['tudung'] = ('dada', (0, 0.80, -0.055))
 SENDI = {k: np.array(v[1], float) for k, v in TULANG.items()}
-
-
-class Bagian(M.Kulit):
-    """Shell of one bone. `cermin` = -1 builds the right-hand twin of a part that is written for the left."""
-
-    def __init__(self):
-        super().__init__()
-        self.cermin = 1
-
-    def muka(self, titik, pan, cat=0, nyala=0):
-        t = [(p[0] * self.cermin, p[1], p[2]) for p in titik]
-        super().muka(t[::self.cermin], pan[::self.cermin], cat, nyala)
-
-    def prisma(self, bid, poli, a, b, cat, ch=0.004, nyala=0, susut=(1, 1), geser=(0, 0), catsisi=None):
-        """Outline in the plane `bid`, pushed from a to b along the third axis, with bevelled ends; the b end may shrink or shift."""
-        q = np.array(poli, float)
-        n = len(q)
-        luas = sum(q[i][0] * q[(i + 1) % n][1] - q[(i + 1) % n][0] * q[i][1] for i in range(n))
-        if luas < 0:
-            q = q[::-1]
-        tengah = (q.max(0) + q.min(0)) / 2
-        ch = min(ch, abs(b - a) * 0.45)
-
-        def ciut(p, d):  # moves every side inwards by d
-            t = [p[(i + 1) % n] - p[i] for i in range(n)]
-            nr = [np.array([-v[1], v[0]]) / max(1e-9, np.hypot(*v)) for v in t]
-            o = []
-            for i in range(n):
-                m = nr[i - 1] + nr[i]
-                m = m / max(0.35, np.dot(m, nr[i]))
-                o.append(p[i] + m * d)
-            return np.array(o)
-        q2 = tengah + (q - tengah) * np.array(susut) + np.array(geser)
-        arah_ = 1 if b > a else -1
-        cincin = [(ciut(q, ch), a), (q + (q2 - q) * ch / abs(b - a), a + ch * arah_), (q2 + (q - q2) * ch / abs(b - a), b - ch * arah_), (ciut(q2, ch), b)]
-        letak = {'xy': lambda u, v, w: (u, v, w), 'zy': lambda u, v, w: (w, v, u), 'xz': lambda u, v, w: (u, w, v)}[bid]
-        balik = (bid != 'xy') != (b < a)
-        s0 = M.rng.uniform(0, 9)
-        kel = np.concatenate([[0], np.cumsum([math.dist(q[i], q[(i + 1) % n]) for i in range(n)])]) * 14 + s0
-
-        def tambah(t, pan, c, ny=0):
-            self.muka(t[::-1] if balik else t, pan[::-1] if balik else pan, c, ny)
-        for j in range(3):
-            (p, w), (r, z) = cincin[j], cincin[j + 1]
-            for i in range(n):
-                k = (i + 1) % n
-                h0, h1 = (w - a) * 14, (z - a) * 14
-                tambah([letak(*p[i], w), letak(*p[k], w), letak(*r[k], z), letak(*r[i], z)], [(kel[i], h0), (kel[i + 1], h0), (kel[i + 1], h1), (kel[i], h1)], cat if catsisi is None else catsisi, nyala if j == 2 else 0)
-        p, w = cincin[3]
-        tambah([letak(*v, w) for v in p], [(v[0] * 14 + s0, v[1] * 14) for v in p], cat, nyala)
-        p, w = cincin[0]
-        tambah([letak(*v, w) for v in p[::-1]], [(v[0] * 14 + s0, v[1] * 14) for v in p[::-1]], cat)
-
-    def bubut(self, pusat, sumbu, prof, sisi, cat, nyala=0, pipih=(1, 1), fase=0.0):
-        """Turned part around an axis; `prof` is [(radius, height)], `cat` and `nyala` may depend on the ring."""
-        w = np.array(sumbu, float)
-        w /= np.linalg.norm(w)
-        u = np.cross(w, [0, 0, 1] if abs(w[2]) < 0.9 else [0, 1, 0])
-        u /= np.linalg.norm(u)
-        v = np.cross(w, u)
-        c = np.array(pusat, float)
-        a = np.linspace(0, math.tau, sisi + 1) + fase
-        T = lambda i, j: c + u * math.cos(a[i]) * prof[j][0] * pipih[0] + v * math.sin(a[i]) * prof[j][0] * pipih[1] + w * prof[j][1]
-        for j in range(len(prof) - 1):
-            ct, ny = (cat(j) if callable(cat) else cat), (nyala(j) if callable(nyala) else nyala)
-            h0, h1 = prof[j][1] * 14, prof[j + 1][1] * 14 + (0.3 if abs(prof[j][1] - prof[j + 1][1]) < 1e-6 else 0)
-            for i in range(sisi):
-                q = [T(i, j), T(i + 1, j), T(i + 1, j + 1), T(i, j + 1)]
-                pan = [(i * 0.4, h0), (i * 0.4 + 0.4, h0), (i * 0.4 + 0.4, h1), (i * 0.4, h1)]
-                if prof[j + 1][0] < 1e-6:
-                    q, pan = q[:3], pan[:3]
-                elif prof[j][0] < 1e-6:
-                    q, pan = [q[0], q[2], q[3]], [pan[0], pan[2], pan[3]]
-                self.muka(q, pan, ct, ny)
-
-
-def kotak8(hx, hz, cx=0.0, cz=0.0, p=0.3):
-    """Rectangle with cut corners, as an outline in the xz plane."""
-    a, b = hx * (1 - p), hz * (1 - p)
-    return [(cx + x, cz + z) for x, z in ((-a, -hz), (a, -hz), (hx, -b), (hx, b), (a, hz), (-a, hz), (-hx, b), (-hx, -b))]
-
-
-def geser(poli, dx=0.0, dy=0.0, k=1.0):
-    return [(x * k + dx, y * k + dy) for x, y in poli]
 
 
 # half outline of a gunungan standing on 0 with height 1
@@ -305,21 +225,7 @@ def buat():
     tungkai(B, 1, 'Ki', GADING, MERAH)
     tungkai(B, -1, 'Ka', HITAM, GADING)
     keris(B['keris'])
-    return kulit(B)
-
-
-def kulit(B):
-    O = []
-    for k, q in B.items():
-        if q.v:
-            # Limbs are drawn slim and thickened around their joints here
-            x, z = {'siku': (1.15, 1.15), 'tangan': (1.2, 1.2), 'lengan': (1.1, 1.12), 'betis': (1.1, 1.16), 'telapak': (1.08, 1.12), 'paha': (1.06, 1.14)}.get(k[:-2], (1, 1))
-            q.v = [SENDI[k] + (v - SENDI[k]) * [x, 1, z] for v in q.v]
-            o = q.benda(k)
-            o.vertex_groups.new(name=k).add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')
-            M.tajam(o, 34)
-            O.append(o)
-    return O
+    return kulit(B, SENDI, TEBAL)
 
 
 def buat_mesin():
@@ -367,8 +273,14 @@ def buat_mesin():
         q.prisma('zy', [(-0.056, 0.236), (-0.128, 0.120), (-0.168, 0.012), (-0.168, -0.024), (-0.118, 0.014), (-0.056, 0.074)], 0.078, 0.090, l, 0.003)
         for x in (0.052, 0.116):
             q.bubut([x, 0.096, -0.076], [0, -1, 0], [(0.0, -0.05), (0.018, -0.044), (0.027, -0.02), (0.027, 0.028), (0.022, 0.036), (0.034, 0.072), (0.028, 0.072), (0.012, 0.036), (0.0, 0.034)], 14, lambda j: [BAJA, BAJA, w, EMAS, BAJA, BAJA, HITAM, HITAM][j], lambda j: PIJAR if j == 7 else 0)
-    return kulit(B)
+    return kulit(B, SENDI, TEBAL)
 
+
+pijar = lambda k: np.where(k > 0.8, k * np.array([1.0, 0.42, 0.06]), k / PIJAR * np.array([0.22, 0.72, 1.0]))
+if 'rimbaraya' in A:
+    import rimbaraya as RIMBA
+    M.CAT.update(RIMBA.CAT)
+    pijar, buat, buat_mesin = RIMBA.pijar, lambda: RIMBA.buat(TULANG, SENDI), lambda: RIMBA.buat_mesin(TULANG, SENDI)
 
 SUDUT = {'depan': ([0.55, 0.62, 2.3], [0, 0.5, 0], 62), 'samping': ([2.2, 0.75, 0.75], [0, 0.5, 0], 62), 'belakang': ([-0.9, 0.95, -2.1], [0, 0.5, 0], 62), 'kepala': ([0.18, 0.9, 0.62], [0, 0.82, 0], 62), 'bawah': ([-0.45, 0.06, 1.15], [0, 0.55, 0], 32)}
 
@@ -378,7 +290,6 @@ def rias(O, nama='Jagabaya'):
     s = P.satukan(O, nama)
     catat(P.segitiga(s), 'triangles')
     M.bentang(s, 0.0022)
-    pijar = lambda k: np.where(k > 0.8, k * np.array([1.0, 0.42, 0.06]), k / PIJAR * np.array([0.22, 0.72, 1.0]))
     M.panggang_sendiri(s, 9.0, 0.0016, pijar, garis=0.6, petak=(0.62, 0.74), ao_jauh=0.06)
     return s
 
@@ -576,37 +487,18 @@ GERAK['gabung'] = Gerak(9.0, [(float(np.interp(w, *zip(*KETUK))), *q) for w, *q 
 ]], False, {'kepala': (3.0, 0.55), 'sikuKi': (3.2, 0.5), 'sikuKa': (3.2, 0.5)}, {})
 
 
-def bahan_cepat(O):
-    for o in O:
-        c = np.zeros((len(o.data.loops), 4), np.float32)
-        t = np.zeros_like(c)
-        for i, (k, n) in enumerate(zip(o.data.attributes['cat'].data, o.data.attributes['nyala'].data)):
-            rgb, r, g = M.CAT[int(round(k.value))]
-            c[i], t[i] = (*rgb, 1), (r, g * 0.4, n.value * 6, 1)
-        for nama, a in (('warna', c), ('topeng', t)):
-            o.data.color_attributes.new(nama, 'FLOAT_COLOR', 'CORNER').data.foreach_set('color', a.ravel())
-    m = P.bahan_warna()
-    for o in O:
-        o.data.materials.clear()
-        o.data.materials.append(m)
-
-
-def bersih(o):
-    for a in ('pan', 'cat', 'nyala'):
-        if a in o.data.attributes:
-            o.data.attributes.remove(o.data.attributes[a])
-    P.ubah(o, 'TRIANGULATE', keep_custom_normals=True)
-    return o
-
-
 if KASAR:
     O = buat()
     X = buat_mesin()
     catat(sum(P.segitiga(o) for o in O), 'triangles and', sum(P.segitiga(o) for o in X), 'for the machines')
     bahan_cepat(O + X)
-    O += X
     if 'gerak' not in A:
+        for o in X:
+            o.hide_render = True
         P.potret_semua(M.FOTO, 'robot', O, SUDUT, ukuran=(700, 900), contoh=16)
+        for o in X:
+            o.hide_render = False
+    O += X
 else:
     if DARI:
         bpy.ops.wm.open_mainfile(filepath=DARI)
@@ -634,5 +526,5 @@ if M.FOTO and 'gerak' in A:
         G.lembar(r, [o for o in O if o.name not in ('Keris', 'keris')], {'gabung': GERAK['gabung']}, M.FOTO, dari=(1.7, 4.25, 3.3), ke=(0, 4.45, 0.15), lensa=44, n=20, ukuran=(300, 300))
 if not KASAR and M.KELUAR != '-':
     bpy.context.scene.frame_set(0)
-    P.simpan(M.KELUAR, [*O, r], tangen=True, export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_optimize_animation_size=True, export_def_bones=False)
+    P.simpan(M.KELUAR, [*O, r], mutu=74 if 'rimbaraya' in A else 86, tangen=True, export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_optimize_animation_size=True, export_def_bones=False)
 catat('done')

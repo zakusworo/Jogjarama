@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { antara, BIRU, R3 } from './efek.js';
+import { antara, R3 } from './efek.js';
 import { ease, jepit } from './petarung.js';
 import { bibitWarna, Z } from './zarah.js';
 
@@ -16,9 +16,9 @@ const MESIN = [['dada', [[0.045, 0.04, -0.135], [-0.045, 0.04, -0.135]], -1, 0],
 /** Flames and coloured trails behind the machines that still fly at the time t of the motion. */
 export function semburan(E, R, t, kuat = 1) {
   const H = R.H, Q = E.D.zarah; for (const [k, L, s, warna, habis = 9] of MESIN) { if (t > habis) continue; const n = Math.min(3, E.dt * 70 * kuat); for (const p of L) { R.keDunia(k, A.fromArray(p)); R.keDunia(k, B.set(p[0], p[1] + 0.1 * s, p[2])).sub(A).normalize(); for (let i = R3() < n % 1 ? -1 : 0; i < Math.floor(n); i++) { const v = H * antara(0.5, 0.9); Q.tambah(Z.api, A.x, A.y, A.z, B.x * v, B.y * v, B.z * v, antara(0.12, 0.24), H * 0.024, H * 0.008); } }
-    if (R3() < E.dt * 34 * kuat) Q.tambah(Z.warna, A.x + B.x * 0.1 * H, A.y + B.y * 0.1 * H, A.z + B.z * 0.1 * H, B.x * H * 0.12, B.y * H * 0.12, B.z * H * 0.12, antara(1.6, 2.6), H * 0.022, H * antara(0.08, 0.13), bibitWarna(warna)); }
+    if (R3() < E.dt * 34 * kuat) Q.tambah(Z.warna, A.x + B.x * 0.1 * H, A.y + B.y * 0.1 * H, A.z + B.z * 0.1 * H, B.x * H * 0.12, B.y * H * 0.12, B.z * H * 0.12, antara(1.6, 2.6), H * 0.022, H * antara(0.08, 0.13), bibitWarna(R.rupa.asap[warna])); }
 }
-const kunci = (E, R, bagian) => { const H = R.H; R.titik(bagian, C); E.percik(C, H * 0.8, { n: 34, bunyi: 'kunci', rgb: BIRU }); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; E.D.zarah.tambah(Z.bunga, C.x, C.y, C.z, Math.cos(a) * H * 0.9, Math.sin(a) * H * 0.9, antara(-0.2, 0.2) * H, 0.4, H * 0.014, H * 0.004); } R.silau = 3; R.goyang = 0.9; E.D.gemetar(R.x, R.z, 0.12, 9, 0.4); };
+const kunci = (E, R, bagian) => { const H = R.H; R.titik(bagian, C); E.percik(C, H * 0.8, { n: 34, bunyi: 'kunci', rgb: R.rupa.rgb }); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; E.D.zarah.tambah(Z.bunga, C.x, C.y, C.z, Math.cos(a) * H * 0.9, Math.sin(a) * H * 0.9, antara(-0.2, 0.2) * H, 0.4, H * 0.014, H * 0.004); } R.silau = 3; R.goyang = 0.9; E.D.gemetar(R.x, R.z, 0.12, 9, 0.4); };
 
 /** From the flight in formation to the landing before the opponent; 12 seconds, the length of its music. */
 export function* gabungkan(E, R, m) {
@@ -37,7 +37,7 @@ export function* gabungkan(E, R, m) {
 /** The way back: the locks open and the machines flee, away from the opponent. */
 export function* ceraikan(E, R, m) {
   const H = R.H, w = Math.atan2(R.x - m.x, R.z - m.z), T = 5.85, V = 1.25, Q = E.D.zarah; R.luar = true; R.hadap = { x: R.x + Math.sin(w) * 50 * H, z: R.z + Math.cos(w) * 50 * H }; R.tepat = true; R.main('gabung', { campur: 0.5, mulai: T, laju: -V }); let n = KUNCI.length - 2; const x = R.x, z = R.z; let s = 0;
-  yield* E.tunggu(T / V + 1.2, (u, q) => { const t = Math.max(0, T - q * V); semburan(E, R, t, 1.2); while (n >= 0 && t <= KUNCI[n][0]) { R.titik(KUNCI[n][1], C); E.percik(C, H * 0.7, { n: 18, bunyi: 'kunci', rgb: BIRU }); E.bunyi.efek('lontar', x, z, 0.6, 1.4 - n * 0.1); n--; } R.y = 1.7 * H * ease(q / 2.6) + H * 5 * jepit((q - 3) / 2.9) ** 2; s += E.dt * H * 6 * jepit((3 - t) / 2.6) ** 1.5; R.x = x + Math.sin(w) * s; R.z = z + Math.cos(w) * s; R.silau = 1; if (R3() < E.dt * 8) Q.tambah(Z.bunga, R.x, R.dasar + R.y + 0.5 * H, R.z, antara(-0.3, 0.3) * H, 0, antara(-0.3, 0.3) * H, 0.7, H * 0.012, H * 0.004); });
+  yield* E.tunggu(T / V + 1.2, (u, q) => { const t = Math.max(0, T - q * V); semburan(E, R, t, 1.2); while (n >= 0 && t <= KUNCI[n][0]) { R.titik(KUNCI[n][1], C); E.percik(C, H * 0.7, { n: 18, bunyi: 'kunci', rgb: R.rupa.rgb }); E.bunyi.efek('lontar', x, z, 0.6, 1.4 - n * 0.1); n--; } R.y = 1.7 * H * ease(q / 2.6) + H * 5 * jepit((q - 3) / 2.9) ** 2; s += E.dt * H * 6 * jepit((3 - t) / 2.6) ** 1.5; R.x = x + Math.sin(w) * s; R.z = z + Math.cos(w) * s; R.silau = 1; if (R3() < E.dt * 8) Q.tambah(Z.bunga, R.x, R.dasar + R.y + 0.5 * H, R.z, antara(-0.3, 0.3) * H, 0, antara(-0.3, 0.3) * H, 0.7, H * 0.012, H * 0.004); });
   R.tepat = false;
 }
 

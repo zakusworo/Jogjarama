@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { U, bahanAktor, bahanPusaran, jariPusaran } from './bahan.js';
 
 /** Actors modelled in Blender (ringan/blender/). Each file is fetched when its disaster is first started, then kept. */
-const FILE = { kaiju: 'kaiju', kaijuTitan: 'titan', scouts: 'piring', mothership: 'induk', colossus: 'tripod', titan: 'tripod', incursion: 'tripod', meteor: 'meteor', meteorBesar: 'meteor', robot: 'robot' }, janji = new Map();
+const FILE = { kaiju: 'kaiju', kaijuTitan: 'titan', naga: 'naga', baja: 'baja', yuyu: 'yuyu', scouts: 'piring', mothership: 'induk', colossus: 'tripod', titan: 'tripod', incursion: 'tripod', meteor: 'meteor', meteorBesar: 'meteor', robot: 'robot', rimbaraya: 'rimbaraya' }, janji = new Map();
 
 export function muatModel(id) {
   const f = FILE[id]; if (!f) return Promise.resolve(null); if (!janji.has(f)) janji.set(f, import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().loadAsync(`./model/${f}.glb`)).then(g => siapkan(g.scene, g.animations)).catch(e => { janji.delete(f); console.error(`model ${f}: ${e.message}`); return null; })); // without its model the plain actor still walks

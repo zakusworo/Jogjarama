@@ -1,5 +1,5 @@
 import { T } from './bahasa.js';
-import { AKHIR } from './akhir.js';
+import { AKHIR, ROBOT } from './akhir.js';
 import { el, ikon, tombol, tulis } from './unsur.js';
 
 /** Board over the map during the robot battle: strength of both sides, what is going on, and the result. */
@@ -11,7 +11,7 @@ export class PapanLaga {
   }
   get laga() { return this.app.bencana.laga; }
   segar() {
-    const L = this.laga, ada = !!L && !L.tutup; this.e.hidden = !ada; if (!ada) return; const tamat = L.tamat, musuh = T(L.lawan); this.e.setAttribute('aria-label', T('robot')); tulis(this.a.n, 'Jagabaya'); tulis(this.b.n, musuh); for (const [q, p] of [[this.a, L.R], [this.b, L.m]]) { const v = Math.round(p.hp * 100); if (q.v !== v) { q.v = v; q.i.style.transform = `scaleX(${v / 100})`; q.b.classList.toggle('lemah', v < 30); q.b.setAttribute('aria-label', T('dayaTinggal', v)); } }
-    tulis(this.teks, tamat ? `${T(`h-${L.hasil}`, musuh)} ${T(`a-${L.akhir}`)}` : T(`l-${L.tahap}`)); this.hitung.hidden = !tamat; if (tamat) tulis(this.hitung, T('akhirKe', this.app.bencana.sudah.length, Object.keys(AKHIR).length)); this.e.classList.toggle('tamat', tamat); this.bU.hidden = this.bP.hidden = !tamat; tulis(this.bU, T('lagaLagi')); tulis(this.bP, T('pulih')); tulis(this.bH, T(tamat ? 'tutup' : 'henti')); this.bK.hidden = tamat; for (const [b, k, on] of [[this.bK, 'ikutLaga', L.kam], [this.bS, 'musikLaga', L.bunyi.on]]) { b.title = T(k); b.setAttribute('aria-label', T(k)); b.setAttribute('aria-pressed', on); }
+    const L = this.laga, ada = !!L && !L.tutup; this.e.hidden = !ada; if (!ada) return; const tamat = L.tamat, musuh = T(L.lawan), { nama } = ROBOT[L.robot], senjata = T(`s-${L.robot}`); this.e.setAttribute('aria-label', T('robot')); tulis(this.a.n, nama); tulis(this.b.n, musuh); for (const [q, p] of [[this.a, L.R], [this.b, L.m]]) { const v = Math.round(p.hp * 100); if (q.v !== v) { q.v = v; q.i.style.transform = `scaleX(${v / 100})`; q.b.classList.toggle('lemah', v < 30); q.b.setAttribute('aria-label', T('dayaTinggal', v)); } }
+    tulis(this.teks, tamat ? `${T(`h-${L.hasil}`, musuh)} ${T(`a-${L.akhir}`, senjata)}` : T(`l-${L.tahap}`, nama, senjata)); this.hitung.hidden = !tamat; if (tamat) tulis(this.hitung, T('akhirKe', this.app.bencana.sudah.length, Object.keys(AKHIR).length)); this.e.classList.toggle('tamat', tamat); this.bU.hidden = this.bP.hidden = !tamat; tulis(this.bU, T('lagaLagi')); tulis(this.bP, T('pulih')); tulis(this.bH, T(tamat ? 'tutup' : 'henti')); this.bK.hidden = tamat; for (const [b, k, on] of [[this.bK, 'ikutLaga', L.kam], [this.bS, 'musikLaga', L.bunyi.on]]) { b.title = T(k); b.setAttribute('aria-label', T(k)); b.setAttribute('aria-pressed', on); }
   }
 }

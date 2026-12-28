@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { antara, API, Efek, R3 } from './efek.js';
+import { antara, Efek, R3 } from './efek.js';
 import { ADEGAN_TIBA, pilihTiba, raung, sudutTiba } from './kedatangan.js';
 import { beda, jepit } from './petarung.js';
 
@@ -35,10 +35,10 @@ export class KaijuLiar extends Efek {
   *robek(i) {
     const { m, D, H } = this, r = D.rusak, o = { x: r.x[i], z: r.z[i], atas: r.y[i] + r.tinggi(i) }; m.hadap = o; yield* this.tunggu(0.45); const k = CAKAR[Math.floor(R3() * CAKAR.length)]; if (k === 'ekor') m.hadap = null; m.main(k, { campur: 0.3 }); yield* this.tunggu(m.saat(k)); D.pukul(i, 1.4, {}); A.set(o.x, o.atas - 0.3 * r.tinggi(i), o.z); this.percik(A, 0.5 * H, { n: 10, bunyi: 'hantam', v: 0.8 }); for (const j of r.cari(o.x, o.z, 0.12 * H)) if (r.tinggi(j) > 0.1 * H) D.pukul(j, 0.9, {}); D.gemetar(o.x, o.z, 0.2, 7, 0.8); yield* this.tunggu(m.lama(k) - m.saat(k) - 0.3); m.hadap = null;
   }
-  /** Fire swept over the quarter in front of it. */
+  /** Fire, a ray or water swept over the quarter in front of it. */
   *membakar() {
-    const { m, D, H } = this, r = D.rusak, K = this.app.K, w = m.yaw + antara(-0.3, 0.3), busur = (R3() < 0.5 ? -1 : 1) * antara(0.7, 1.1), d = antara(1.1, 1.9) * H, ke = { x: 0, y: 0, z: 0, k: 1, atas: 0 }, T = 4, di = u => { const a = w + (u - 0.5) * busur, l = d * (0.8 + 0.3 * u); ke.x = m.x + Math.sin(a) * l; ke.z = m.z + Math.cos(a) * l; ke.y = K.tinggi(ke.x, ke.z) + 1; ke.atas = ke.y + 0.3 * H; }; di(0); m.hadap = ke; m.main('semburan', { tahan: [1.7, 3], campur: 0.5 }); yield* this.tunggu(m.saat('semburan'), u => { m.silau = 3 * u * u; }); this.bunyi.efek('ledakan', m.x, m.z, 0.4); let q = 0, n = 0;
-    yield* this.tunggu(T, u => { di(u); ke.k = Math.min(1, u * 14, (1 - u) * 9); m.tembak = ke; m.silau = 2.5; D.kilat(0.14, API); if ((q += this.dt) < 0.12) return; q = 0; const s = 0.13 * H; for (const i of r.cari(ke.x, ke.z, s)) D.pukul(i, 1.05, { hot: true, again: 1.4 }); D.sapu(ke.x, ke.z, s * 1.2); if (++n % 3 === 0) { D.bakar(ke.x, ke.z, 3 + 0.03 * H * R3(), antara(60, 120)); r.bulat(ke.x, ke.z, 0.12 * H, 1, 0.9); } if (n % 6 === 0) { D.zarah.debu(ke.x, ke.y, ke.z, 0.1 * H, 7, 0.5); D.gemetar(ke.x, ke.z, 0.06, 8, 0.5); } }); m.raga.lepas(); m.hadap = null; yield* this.tunggu(0.8);
+    const { m, D, H } = this, { panas, rgb } = m.sifat.napas, r = D.rusak, K = this.app.K, w = m.yaw + antara(-0.3, 0.3), busur = (R3() < 0.5 ? -1 : 1) * antara(0.7, 1.1), d = antara(1.1, 1.9) * H, ke = { x: 0, y: 0, z: 0, k: 1, atas: 0 }, T = 4, di = u => { const a = w + (u - 0.5) * busur, l = d * (0.8 + 0.3 * u); ke.x = m.x + Math.sin(a) * l; ke.z = m.z + Math.cos(a) * l; ke.y = K.tinggi(ke.x, ke.z) + 1; ke.atas = ke.y + 0.3 * H; }; di(0); m.hadap = ke; m.main('semburan', { tahan: [1.7, 3], campur: 0.5 }); yield* this.tunggu(m.saat('semburan'), u => { m.silau = 3 * u * u; }); this.bunyi.efek('ledakan', m.x, m.z, 0.4); let q = 0, n = 0;
+    yield* this.tunggu(T, u => { di(u); ke.k = Math.min(1, u * 14, (1 - u) * 9); m.tembak = ke; m.silau = 2.5; D.kilat(panas ? 0.14 : 0.03, rgb); if ((q += this.dt) < 0.12) return; q = 0; const s = 0.13 * H; for (const i of r.cari(ke.x, ke.z, s)) D.pukul(i, 1.05, { hot: panas, again: 1.4 }); D.sapu(ke.x, ke.z, s * 1.2); if (++n % 3 === 0 && panas) { D.bakar(ke.x, ke.z, 3 + 0.03 * H * R3(), antara(60, 120)); r.bulat(ke.x, ke.z, 0.12 * H, 1, 0.9); } if (n % 6 === 0) { D.zarah.debu(ke.x, ke.y, ke.z, 0.1 * H, 7, 0.5); D.gemetar(ke.x, ke.z, 0.06, 8, 0.5); } }); m.raga.lepas(); m.hadap = null; yield* this.tunggu(0.8);
   }
   usai() { this.tutupLaut(); this.cerita = null; this.anak = []; this.app.K.to.naik = 0; }
 }

@@ -10,7 +10,7 @@ export const TIBA = ['laut', 'langit', 'tanah'], KEDATANGAN = ['acak', ...TIBA];
 export function pilihTiba(mau, lalu = null, acak = Math.random, L = TIBA) { if (L.includes(mau)) return mau; const S = L.filter(k => k !== lalu); return S[Math.min(S.length - 1, Math.floor(acak() * S.length))]; }
 
 const A = new THREE.Vector3(), BASAH = ['kepala', 'leher1', 'punggung', 'dada', 'tanganKa', 'tanganKi', 'sikuKa', 'sikuKi', 'ekor3', 'ekor6', 'pinggul'];
-export function* raung(E, m) { m.main('auman'); const t = m.saat('auman'); yield* E.tunggu(t); E.bunyi.efek('auman', m.x, m.z, 1, (70 / m.H) ** 0.3); E.D.gemetar(m.x, m.z, 0.28, 11, 2); m.silau = 1.2; yield* E.tunggu(m.lama('auman') - t - 0.25); }
+export function* raung(E, m) { m.main('auman'); const t = m.saat('auman'); yield* E.tunggu(t); E.bunyi.efek('auman', m.x, m.z, 1, m.nada()); if (m.sifat.mesin) E.bunyi.efek('lontar', m.x, m.z, 0.7, 0.45); E.D.gemetar(m.x, m.z, 0.28, 11, 2); m.silau = 1.2; yield* E.tunggu(m.lama('auman') - t - 0.25); }
 
 /** Out of the southern sea, then on foot into the city from the south. */
 function* laut(E, m) {

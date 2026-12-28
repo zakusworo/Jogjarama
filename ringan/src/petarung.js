@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { beam } from '../../src/disaster/roamer-mesh.js';
 import { bahanAktor } from './bahan.js';
+import { MAKHLUK } from './makhluk.js';
 import { Raga } from './raga.js';
 import { Z } from './zarah.js';
 
@@ -60,8 +61,8 @@ const BAGIAN = ['bahuKa', 'bahuKi', 'pahaKa', 'pahaKi', 'kepala', 'keris'];
 /** The robot: mesh, rig and motions come from ringan/blender/robot.py. */
 export class Robot extends Bertulang {
   SAAT = { tinjuKa: 0.5, tinjuKi: 0.48, siku: 0.5, tendang: 0.54, sapuan: 0.78, tebas: 0.6, tebasBalik: 0.48, putar: 0.82, pamungkas: 1.8, tangkis: 0.2, hindar: 0.36, sinar: 0.95, lempar: 2.5, cabut: 0.55 }; MELIRIK = new Set(['siaga', 'jalan', 'melayang', 'tangkis']);
-  constructor(app, M, H, x, z, buang) {
-    super(app, H, x, z); this.laju = Math.min(1.12, (74 / H) ** 0.3); this.tubuh(M.$, { berhenti: ['lutut', 'rebah', 'menang', 'sedekap', 'salam', 'jatuh', 'pamungkas', 'gabung', 'terjang'], bebas: ['gabung', 'terbang', 'melayang', 'terjang', 'terangkat'], lentur: { perut: 0.3, dada: 0.45, leher: 0.3, kepala: 0.45, lenganKa: -0.35, lenganKi: -0.35 } }, 0.25); this.urai = {}; this.daya = 1; this.arang = 0; this.pijarKeris = 1; const { adegan } = M.$, ambil = k => adegan.getObjectByName(k);
+  constructor(app, M, H, x, z, buang, rupa) {
+    super(app, H, x, z); this.rupa = rupa; this.laju = Math.min(1.12, (74 / H) ** 0.3); this.tubuh(M.$, { berhenti: ['lutut', 'rebah', 'menang', 'sedekap', 'salam', 'jatuh', 'pamungkas', 'gabung', 'terjang'], bebas: ['gabung', 'terbang', 'melayang', 'terjang', 'terangkat'], lentur: { perut: 0.3, dada: 0.45, leher: 0.3, kepala: 0.45, lenganKa: -0.35, lenganKi: -0.35 } }, 0.25); this.urai = {}; this.daya = 1; this.arang = 0; this.pijarKeris = 1; const { adegan } = M.$, ambil = k => adegan.getObjectByName(k);
     this.badan = ambil('Jagabaya'); this.keris = ambil('Keris'); this.mesin = ambil('Mesin'); const L = [this.badan, this.keris, this.mesin], asal = L.map(o => o.userData.asal ||= o.material); [this.m, this.mk, this.mm] = asal.map(a => bahanAktor(a, { kulit: true, bias: H * 0.004, nyala: 3 })); L.forEach((o, i) => { o.material = [this.m, this.mk, this.mm][i]; o.frustumCulled = false; o.renderOrder = 7; }); this.badan.visible = true; this.keris.visible = this.mesin.visible = false; buang.push(this.m, this.mk, this.mm, { dispose: () => { L.forEach((o, i) => { o.material = asal[i]; }); this.raga.akar.remove(adegan); } });
     // Light left in the air by the blade: a strip through its last places
     this.nBuntut = 16; const g = this.buntutG = new THREE.BufferGeometry(), p = new Float32Array(this.nBuntut * 6), I = []; g.setAttribute('position', new THREE.BufferAttribute(p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.nBuntut * 6), 3).setUsage(THREE.DynamicDrawUsage)); for (let i = 0; i < this.nBuntut - 1; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(I);
@@ -82,7 +83,7 @@ export class Robot extends Bertulang {
       if (u.p) { A.fromArray(u.p).applyMatrix4(raga.akar.matrixWorld); b.parent.worldToLocal(A); b.position.copy(A); b.quaternion.copy(Q.invert()).multiply(u.q).multiply(D.dunia[i]); continue; }
       b.position.add(A.fromArray(u).applyQuaternion(Q.invert())); if (u[3]) b.quaternion.premultiply(Q2.setFromAxisAngle(A.set(0.3, 1, 0.2).normalize(), u[3])); }
     if (ada) raga.akar.updateMatrixWorld(true);
-    if (!this.keris.visible || !this.tebasan) { this.jejak.length = 0; this.buntut.visible = false; return; } this.jejak.unshift([this.ujung(new THREE.Vector3(), 0.24), this.ujung(new THREE.Vector3(), 0.82)]); if (this.jejak.length > this.nBuntut) this.jejak.pop(); const p = this.buntutG.attributes.position, w = this.buntutG.attributes.color; for (let i = 0; i < this.nBuntut; i++) { const [a, b] = this.jejak[Math.min(i, this.jejak.length - 1)], k = (1 - i / (this.nBuntut - 1)) ** 1.6 * 0.9; p.setXYZ(i * 2, a.x, a.y, a.z); p.setXYZ(i * 2 + 1, b.x, b.y, b.z); w.setXYZ(i * 2, 0.02 * k, 0.12 * k, 0.24 * k); w.setXYZ(i * 2 + 1, 0.35 * k, 0.9 * k, 1.3 * k); } p.needsUpdate = w.needsUpdate = true; this.buntut.visible = this.jejak.length > 1;
+    if (!this.keris.visible || !this.tebasan) { this.jejak.length = 0; this.buntut.visible = false; return; } this.jejak.unshift([this.ujung(new THREE.Vector3(), 0.24), this.ujung(new THREE.Vector3(), 0.82)]); if (this.jejak.length > this.nBuntut) this.jejak.pop(); const p = this.buntutG.attributes.position, w = this.buntutG.attributes.color; for (let i = 0; i < this.nBuntut; i++) { const [a, b] = this.jejak[Math.min(i, this.jejak.length - 1)], k = (1 - i / (this.nBuntut - 1)) ** 1.6 * 0.9; p.setXYZ(i * 2, a.x, a.y, a.z); p.setXYZ(i * 2 + 1, b.x, b.y, b.z); const [r, g, u] = this.rupa.rgb; w.setXYZ(i * 2, 0.12 * r * r * k, 0.16 * g * k, 0.24 * u * k); w.setXYZ(i * 2 + 1, 1.3 * r * r * k, 1.06 * g * k, 1.3 * u * k); } p.needsUpdate = w.needsUpdate = true; this.buntut.visible = this.jejak.length > 1;
   }
 }
 
@@ -96,18 +97,22 @@ class Kaki {
 /** The kaiju: sculpture from ringan/blender/kaiju.py, rig and motions from ringan/blender/gerak_kaiju.py. */
 export class Kaiju extends Bertulang {
   SAAT = { auman: 0.85, cakar: 0.56, cakarKi: 0.56, ekor: 1.02, gigit: 0.6, seruduk: 0.8, semburan: 1.3, pegang: 0.6, jatuh: 1.02, muncul: 0.9 }; MELIRIK = new Set(['siaga', 'jalan', 'semburan', 'goyah']); jenis = 'darat';
-  constructor(app, M, H, x, z, buang, titan = false) {
-    super(app, H, x, z); this.laju = Math.min(1.1, (70 / H) ** 0.25); this.tubuh(M.$, { berhenti: ['jatuh', 'pegang', 'meringkuk'], bebas: ['meringkuk', 'lontar'], lentur: { perut: 0.25, dada: 0.3, punggung: 0.25, leher1: 0.25, leher2: 0.25, kepala: 0.3, lenganKa: -0.3, lenganKi: -0.3 }, leher: ['leher1', 'leher2', 'kepala'], ekor: Array.from({ length: 12 }, (_, i) => `ekor${i}`) }, 0.29); const { adegan } = M.$, badan = this.badan = adegan.getObjectByName('Kaiju'), asal = badan.userData.asal ||= badan.material; this.terang = titan ? 3.4 : 2.6; this.dasarWarna = titan ? [0.888, 0.871, 0.905] : [1, 1, 1];
+  constructor(app, M, H, x, z, buang, id = 'kaiju') {
+    super(app, H, x, z); const sifat = this.sifat = MAKHLUK[id], gaya = sifat.napas.gaya; this.laju = Math.min(1.1, (70 / H) ** 0.25); this.tubuh(M.$, { berhenti: ['jatuh', 'pegang', 'meringkuk'], bebas: ['meringkuk', 'lontar'], lentur: { perut: 0.25, dada: 0.3, punggung: 0.25, leher1: 0.25, leher2: 0.25, kepala: 0.3, lenganKa: -0.3, lenganKi: -0.3, ...Object.fromEntries((sifat.samping || []).flat().map(k => [k, 0.2])) }, leher: ['leher1', 'leher2', 'kepala'], samping: sifat.samping, ekor: Array.from({ length: 12 }, (_, i) => `ekor${i}`) }, 0.29); const { adegan } = M.$, badan = this.badan = adegan.getObjectByName('Kaiju'), asal = badan.userData.asal ||= badan.material; this.terang = sifat.nyala; this.dasarWarna = sifat.warna;
     this.m = badan.material = bahanAktor(asal, { kulit: true, bias: H * 0.006, nyala: this.terang }); badan.frustumCulled = false; badan.renderOrder = 7; buang.push(this.m, { dispose: () => { badan.material = asal; this.raga.akar.remove(adegan); } });
-    // The straight ray stays as an unseen cone that gives the flames their depth in the lens; ringan/src/bencana.js draws the fire along it
-    const catat = { trackGeometry: g => (buang.push(g), g), trackMaterial: m => (buang.push(m), m) }, sinar = this.sinar = beam(catat, 0xff6a1c, 0.024 * H), [inti, tepi] = sinar.children; inti.geometry = catat.trackGeometry(new THREE.CylinderGeometry(0.06 * H, 0.014 * H, 1, 14, 1, true).translate(0, 0.5, 0)); inti.scale.set(1, 1, 1); inti.renderOrder = 60; tepi.visible = false; Object.assign(inti.material, { colorWrite: false, depthWrite: true }); this.root.add(sinar);
+    // One ray for each mouth. Unless the breath is a ray, it stays an unseen cone that gives the flames their depth in the lens; ringan/src/bencana.js draws fire or water along it
+    const catat = { trackGeometry: g => (buang.push(g), g), trackMaterial: m => (buang.push(m), m) }, kerucut = gaya !== 'sinar' && catat.trackGeometry(new THREE.CylinderGeometry(0.06 * H, 0.014 * H, 1, 14, 1, true).translate(0, 0.5, 0)); this.sinarL = sifat.mulut.map(() => { const sinar = beam(catat, sifat.napas.hex || 0xff6a1c, 0.024 * H), [inti, tepi] = sinar.children; inti.renderOrder = 60; if (kerucut) { inti.geometry = kerucut; inti.scale.set(1, 1, 1); tepi.visible = false; Object.assign(inti.material, { colorWrite: false, depthWrite: true }); } else sinar.traverse(o => { if (o.isMesh) { o.layers.set(1); o.renderOrder = 60; } }); this.root.add(sinar); return sinar; }); this.sinar = this.sinarL[0];
   }
   gerak(dt) { super.gerak(dt); this.m.uniforms.uNyala.value = this.terang * this.pijar * (0.84 + 0.16 * Math.sin(this.umur * 2.1)) + this.silau; this.silau *= Math.exp(-3 * dt); const c = (1 - 0.3 * (1 - this.hp)) ** 2.2, [r, g, b] = this.dasarWarna; this.m.uniforms.uCorak.value.setRGB(r * c, g * c, b * c); }
   silau = 0;
   /** Alone in the city it acts by itself: `otak` (kaiju.js) decides every step, `tembak` is where its breath goes. */
   step(dt) { this.tembak = null; this.otak?.(dt); super.step(dt); }
-  render() { super.render(); this.napas = null; if (!this.otak) return; this.sinar.visible = false; if (this.tembak) { this.sinar.userData.aim(this.mulut(A), this.tembak, this.tembak.k); this.napas = this.sinar.visible ? this.sinar : null; } }
-  mulut(o) { return this.keDunia('kepala', o.set(0, 0.0, 0.115)); }
+  render() { super.render(); this.napas = null; if (!this.otak) return; for (const s of this.sinarL) s.visible = false; if (this.tembak) { this.sinarL.forEach((s, i) => s.userData.aim(this.mulut(A, i), this.sasaran(this.tembak, i, B), this.tembak.k)); this.napas = this.sinar.visible ? this.sinarL : null; } }
+  /** Where the breath of a mouth goes when the first one aims at `ke`: the others strike beside it. */
+  sasaran(ke, i, o) { o.set(ke.x, ke.y, ke.z); if (i) { const s = (i % 2 ? 1 : -1) * 0.07 * this.H; o.x += Math.cos(this.yaw) * s; o.z -= Math.sin(this.yaw) * s; } return o; }
+  /** Speed at which a roar is played: tall beasts sound lower. */
+  nada(k = 1) { return (70 / this.H) ** 0.3 * this.sifat.suara * k; }
+  mulut(o, i = 0) { const [k, p] = this.sifat.mulut[i]; return this.keDunia(k, o.fromArray(p)); }
 }
 
 /** The tripod: a hull on three legs that place themselves. It faces an opponent with the gap between two legs. */

@@ -1,7 +1,7 @@
 import { YOGYA_MAPS } from '../../src/data/yogya-maps.js';
 import { bahasa, gantiBahasa, T } from './bahasa.js';
 import { DAFTAR } from './bencana.js';
-import { AKHIR, cocok, HASIL, LAWAN } from './akhir.js';
+import { AKHIR, cocok, HASIL, LAWAN, ROBOT } from './akhir.js';
 import { KEDATANGAN } from './kedatangan.js';
 import { HARI_JENIS, pasaran } from './jadwal.js';
 import { BATAS, berikut, hariDari, RAYA, saatHari, taksiran, teksHari } from './kalender.js';
@@ -82,8 +82,8 @@ export class Antarmuka {
   isiTiba() { const a = this.app; return el('div', { class: 'tiba' }, el('h4', { teks: T('tibaK') }), pilihan('datang', KEDATANGAN.map(k => [k, T(`d-${k}`)]), a.pilihanLaga().datang, v => a.aturLaga('datang', v))); }
   /** Opponent, result, and the endings: those seen can be played again. */
   isiLaga() {
-    const a = this.app, o = a.pilihanLaga(), tiba = this.isiTiba(), kaiju = v => { tiba.hidden = LAWAN[v]?.jenis !== 'kaiju'; }, sudah = a.bencana.sudah, L = Object.keys(AKHIR); kaiju(o.lawan); return [el('h4', { teks: T('lawan') }), pilihan('lawan', Object.keys(LAWAN).map(k => [k, T(k)]), o.lawan, v => { a.aturLaga('lawan', v); kaiju(v); }), tiba, el('h4', { teks: T('hasilLaga') }), pilihan('hasil', HASIL.map(k => [k, T(`p-${k}`)]), o.hasil, v => a.aturLaga('hasil', v)),
-      el('details', { class: 'akhiran' }, el('summary', { teks: T('akhirKe', sudah.length, L.length) }), sudah.length ? el('p', { class: 'catatan', teks: T('akhirI') }) : '', el('ul', {}, L.filter(k => sudah.includes(k)).map(k => el('li', {}, tombol({ teks: T(`a-${k}`), onclick: () => { const { lawan: q, datang } = a.pilihanLaga(); a.mulaiBencana('robot', undefined, undefined, { datang, lawan: cocok(k, q) ? q : Object.keys(LAWAN).find(w => cocok(k, w)), akhir: k }); } })))), sudah.length < L.length ? el('p', { class: 'catatan', teks: T('belumAkhir', L.length - sudah.length) }) : '')];
+    const a = this.app, o = a.pilihanLaga(), tiba = this.isiTiba(), kaiju = v => { tiba.hidden = LAWAN[v]?.jenis !== 'kaiju'; }, sudah = a.bencana.sudah, L = Object.keys(AKHIR); kaiju(o.lawan); return [el('h4', { teks: T('robotK') }), pilihan('robot', [...Object.entries(ROBOT).map(([k, r]) => [k, r.nama]), ['acak', T('p-acak')]], o.robot, v => a.aturLaga('robot', v)), el('h4', { teks: T('lawan') }), pilihan('lawan', Object.keys(LAWAN).map(k => [k, T(k)]), o.lawan, v => { a.aturLaga('lawan', v); kaiju(v); }), tiba, el('h4', { teks: T('hasilLaga') }), pilihan('hasil', HASIL.map(k => [k, T(`p-${k}`)]), o.hasil, v => a.aturLaga('hasil', v)),
+      el('details', { class: 'akhiran' }, el('summary', { teks: T('akhirKe', sudah.length, L.length) }), sudah.length ? el('p', { class: 'catatan', teks: T('akhirI') }) : '', el('ul', {}, L.filter(k => sudah.includes(k)).map(k => el('li', {}, tombol({ teks: T(`a-${k}`, T(`s-${o.robot === 'rimbaraya' ? o.robot : 'jagabaya'}`)), onclick: () => { const { lawan: q, datang, robot } = a.pilihanLaga(); a.mulaiBencana('robot', undefined, undefined, { datang, robot, lawan: cocok(k, q) ? q : Object.keys(LAWAN).find(w => cocok(k, w)), akhir: k }); } })))), sudah.length < L.length ? el('p', { class: 'catatan', teks: T('belumAkhir', L.length - sudah.length) }) : '')];
   }
 
   tampilan() {

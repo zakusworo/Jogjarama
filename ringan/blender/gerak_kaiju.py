@@ -1,8 +1,9 @@
-"""Rigs and animates the kaiju: blender -b --python gerak_kaiju.py -- <sculpture.glb> <out.glb> [foto=FOLDER] [hanya=a,b]
+"""Rigs and animates the kaiju: blender -b --python gerak_kaiju.py -- <sculpture.glb|.blend> <out.glb> [naga|baja|yuyu] [foto=FOLDER] [hanya=a,b]
 
 Takes the baked sculpture of kaiju.py, drops the skeleton it came with and gives it one of its own: a trunk of four
 bones, a neck of two, collar bones, wrists, fingers, toes and a tail of twelve. The figure is 1 high, looks along +z and
-has its right side ("Ka") at -x. The file it writes can be used as its input again.
+has its right side ("Ka") at -x. The file it writes can be used as its input again. The dragon, the steel kaiju and the crab play the
+same motions; what only they have (necks, wings, walking legs) follows from those.
 """
 import math
 import os
@@ -22,36 +23,13 @@ MASUK, KELUAR = A[0], A[1]
 FOTO, HANYA = (next((a.split('=', 1)[1] for a in A if a.startswith(k)), None) for k in ('foto=', 'hanya='))
 P.siap()
 
-# joints
-JALUR = np.array([(0, 0.392, -0.085), (0, 0.372, -0.181), (0, 0.345, -0.258), (0, 0.316, -0.335), (0, 0.286, -0.411), (0, 0.254, -0.487), (0, 0.230, -0.565), (0, 0.213, -0.645), (0, 0.205, -0.727), (0, 0.205, -0.817), (0, 0.212, -0.9)])
-TEBAL = np.array([0.112, 0.1, 0.088, 0.078, 0.068, 0.058, 0.049, 0.041, 0.033, 0.026, 0.012])
-RUAS = 12
-_s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(JALUR, axis=0), axis=1))])
-_u = np.linspace(0, _s[-1], RUAS + 1)
-EKOR, R_EKOR = np.stack([np.interp(_u, _s, JALUR[:, i]) for i in range(3)], 1), np.interp(_u, _s, TEBAL)
-TULANG = {'akar': (None, (0, 0, 0)), 'pinggul': ('akar', (0, 0.395, -0.01)), 'perut': ('pinggul', (0, 0.455, -0.005)), 'dada': ('perut', (0, 0.53, 0.01)), 'punggung': ('dada', (0, 0.605, 0.03)), 'leher1': ('punggung', (0, 0.685, 0.075)), 'leher2': ('leher1', (0, 0.738, 0.118)), 'kepala': ('leher2', (0, 0.786, 0.165)), 'rahang': ('kepala', (0, 0.772, 0.180))}
-SISI = {'bahu': ('punggung', (0.055, 0.655, 0.06)), 'lengan': ('bahu', (0.135, 0.64, 0.098)), 'siku': ('lengan', (0.160, 0.54, 0.122)), 'tangan': ('siku', (0.178, 0.485, 0.209)), 'jari': ('tangan', (0.187, 0.458, 0.252)), 'paha': ('pinggul', (0.105, 0.376, 0)), 'betis': ('paha', (0.105, 0.206, 0.131)), 'telapak': ('betis', (0.105, 0.055, 0)), 'ujung': ('telapak', (0.105, 0.022, 0.075))}
-for k_, s_ in (('Ki', 1), ('Ka', -1)):
-    for n_, (i_, (x_, y_, z_)) in SISI.items():
-        TULANG[n_ + k_] = (i_ + k_ if i_ in SISI else i_, (x_ * s_, y_, z_))
-for i in range(RUAS):
-    TULANG[f'ekor{i}'] = (f'ekor{i - 1}' if i else 'pinggul', tuple(EKOR[i]))
-SENDI = {k: np.array(v[1], float) for k, v in TULANG.items()}
-NAMA = [k for k in TULANG if k != 'akar']
+from tulang import DAGING, EKOR, NAMA, RUAS, SENDI, SISI, TULANG, bangun  # noqa: E402
+
+JENIS = next((a for a in A[2:] if a in ('naga', 'baja', 'yuyu')), None)
+bangun(JENIS)
 
 
-# flesh around the bones: segment, radius, and how softly it passes into the next one
-DAGING = {'pinggul': [((0, 0.37, -0.02), (0, 0.42, 0.0), 0.115, 0.026)], 'perut': [((0, 0.46, 0.0), (0, 0.5, 0.012), 0.112, 0.026)], 'dada': [((0, 0.54, 0.018), (0, 0.575, 0.028), 0.118, 0.026)], 'punggung': [((0, 0.615, 0.035), (0, 0.66, 0.06), 0.112, 0.024)],
-          'leher1': [((0, 0.69, 0.08), (0, 0.725, 0.107), 0.080, 0.018)], 'leher2': [((0, 0.742, 0.122), (0, 0.768, 0.145), 0.070, 0.016)], 'kepala': [((0, 0.80, 0.17), (0, 0.775, 0.31), 0.058, 0.012)]}
-for k_, s_ in (('Ki', 1), ('Ka', -1)):
-    t_ = lambda n: SENDI[n + k_]
-    DAGING |= {'bahu' + k_: [((s_ * 0.075, 0.655, 0.066), (s_ * 0.12, 0.65, 0.088), 0.058, 0.018)], 'lengan' + k_: [(t_('lengan'), t_('siku'), 0.043, 0.013)], 'siku' + k_: [(t_('siku'), t_('tangan'), 0.036, 0.012)], 'tangan' + k_: [(t_('tangan'), t_('jari'), 0.03, 0.009)], 'jari' + k_: [(t_('jari'), (s_ * 0.197, 0.425, 0.303), 0.018, 0.008)],
-               'paha' + k_: [((s_ * 0.108, 0.35, 0.02), t_('betis'), 0.075, 0.018)], 'betis' + k_: [(t_('betis'), t_('telapak'), 0.045, 0.013)], 'telapak' + k_: [((s_ * 0.105, 0.03, -0.04), (s_ * 0.105, 0.024, 0.06), 0.045, 0.011)], 'ujung' + k_: [((s_ * 0.105, 0.02, 0.09), (s_ * 0.105, 0.016, 0.15), 0.04, 0.010)]}
-for i in range(RUAS):
-    DAGING[f'ekor{i}'] = [(EKOR[i], EKOR[i + 1], (R_EKOR[i] + R_EKOR[i + 1]) / 2, 0.016)]
-
-
-def bobot(q):
+def bobot(q, lembut=None):
     D, L = np.full((len(q), len(NAMA)), 9.0), np.full(len(NAMA), 0.012)
     for b, ruas in DAGING.items():
         j = NAMA.index(b)
@@ -59,7 +37,7 @@ def bobot(q):
             a, u = np.array(a, float), np.array(c, float) - np.array(a, float)
             t = np.clip(((q - a) @ u) / (u @ u), 0, 1)
             D[:, j] = np.minimum(D[:, j], np.linalg.norm(q - a - t[:, None] * u, axis=1) - r)
-            L[j] = lunak
+            L[j] = lembut or lunak
     W = np.exp(-(D - D.min(1, keepdims=True)) / L)
     for i, b in enumerate(NAMA):
         if b.endswith('Ki'):
@@ -103,9 +81,24 @@ def lekatkan(o):
                 if x.group == g.index:
                     rahang[ke[v.index]] = max(rahang[ke[v.index]], x.weight)
     ib = np.nonzero(badan)[0]
+    kaku = np.full(n, -1)  # a sculpture from makhluk.py names the bone of its hard parts itself
+    if JENIS:
+        milik = {x.index: NAMA.index(x.name) for x in o.vertex_groups if x.name in NAMA} | {x.index: -2 for x in o.vertex_groups if x.name == 'selaput'}
+        for v in m.vertices:
+            for x in v.groups:
+                if x.weight > 0.5 and x.group in milik:
+                    kaku[ke[v.index]] = milik[x.group]
     for p in pulau:
         L = np.nonzero(induk == p)[0]
         if badan[L[0]]:
+            continue
+        if (kaku[L] == -2).all():  # skin of a wing: drawn along by the ribs around it and by the waist
+            w = bobot(kun[L], 0.030)
+            w[:, [i for i, b in enumerate(NAMA) if not b.startswith('sayap') and b not in ('perut', 'dada')]] = 0
+            W[L] = w / w.sum(1, keepdims=True)
+            continue
+        if (kaku[L] >= 0).all():
+            W[L] = np.eye(len(NAMA))[kaku[L]]
             continue
         if rahang[L].mean() > 0.6:
             W[L] = np.eye(len(NAMA))[NAMA.index('rahang')]
@@ -158,7 +151,35 @@ def pecah(g, t):
         pk, uj = (1 - u) * 2 / RUAS, u * 2 / RUAS
         T = g.lama / max(1, round(g.lama / 2.6)) if g.ulang else 2.6
         R[f'ekor{i}'] = putar(a * pk + b * uj, -(c * pk + d * uj) - w * (0.5 + 0.8 * u) * math.sin(math.tau * t / T - i * 0.5) / 3.2, 0)
+    if JENIS == 'naga':
+        kepala_lain(p, R, g, t)
+    if JENIS == 'yuyu':
+        for k, s in LENGAN:
+            for i in range(3):  # the small legs row through the air, one after the other
+                w = g.lama / max(1, round(g.lama / 1.7)) if g.ulang else 1.7
+                f = math.tau * t / w + i * 1.5 + (1.6 if s < 0 else 0)
+                R[f'kaki{i}{k}'] = putar(8 * math.sin(f), s * 9 * math.cos(f), s * (5 * math.sin(f + 0.6) + 0.25 * p('lengan' + k, 0.05)[2]))
     return R, S, {}
+
+
+def kepala_lain(p, R, g, t):
+    """The outer heads repeat the middle one a little later and look about by themselves; the wings open with the arms."""
+    T = g.lama / max(1, round(g.lama / 3.0)) if g.ulang else 3.0
+    for k, s in LENGAN:
+        f, d = math.tau * t / T + (0.9 if s > 0 else 2.7), 0.07 if s > 0 else 0.12
+        a, b, c = p('leher1', d), p('leher2', d + 0.02), p('kepala', d + 0.04)
+        R['samping1' + k] = putar(0.75 * a[0] + 3 * math.sin(f), 0.7 * a[1] + 4 * math.sin(f + 0.5), 0.6 * a[2] + 2 * math.sin(f))
+        R['samping2' + k] = putar(0.75 * b[0] + 4 * math.sin(f - 0.6), 0.7 * b[1] + 5 * math.sin(f - 0.2), 0.6 * b[2])
+        R['samping3' + k] = putar(0.35 * b[0] + 4 * math.sin(f - 1.2), 5 * math.sin(f - 0.8), 0)
+        R['muka' + k] = putar(0.9 * c[0] - 4 * math.sin(f - 1.6), 0.8 * c[1] - 6 * math.sin(f - 1.2) - s * 4, 0.7 * c[2] + 3 * math.sin(f))
+        R['dagu' + k] = putar(max(0, p('rahang', d + 0.03)[0] * 0.95 + 2.5 * math.sin(f * 2)), 0, 0)
+        x, _, z = p('lengan' + k, 0.05)
+        roll = p('akar')[5]
+        buka = (0.30 + 0.70 * halus(8, 46, abs(z) + 0.16 * abs(x))) * (1 - halus(20, 70, abs(roll)))  # folded when it lies on its side
+        kepak = 5 * math.sin(math.tau * t / T + 0.4) * (0.4 + buka)
+        R['sayap1' + k] = putar(0, s * 58 * (1 - buka), s * (kepak + 10 * buka - 4))
+        R['sayap2' + k] = putar(0, s * 46 * (1 - buka), s * (0.8 * kepak - 26 * (1 - buka)))
+        R['sayap3' + k] = putar(0, s * 40 * (1 - buka), s * (0.9 * kepak - 24 * (1 - buka)))
 
 
 # poses
@@ -260,7 +281,11 @@ def jalan(T=1.9, diam=0.6, langkah=0.165):
 
 GERAK['jalan'] = jalan()
 
-bpy.ops.import_scene.gltf(filepath=MASUK)
+BLEND = MASUK.endswith('.blend')
+if BLEND:
+    bpy.ops.wm.open_mainfile(filepath=os.path.abspath(MASUK))
+else:
+    bpy.ops.import_scene.gltf(filepath=MASUK)
 O = max((o for o in bpy.data.objects if o.type == 'MESH'), key=lambda o: len(o.data.vertices))
 for o in [o for o in bpy.data.objects if o is not O]:
     if o.type == 'MESH':
@@ -275,14 +300,17 @@ bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 for k in list(O.keys()):
     del O[k]
 O.name = O.data.name = 'Kaiju'
-lekatkan(O)
+if JENIS != 'baja':  # steel plates come with their bones
+    lekatkan(O)
 BERIKUT = {'pinggul': 'perut', 'perut': 'dada', 'dada': 'punggung', 'punggung': 'leher1', 'leher1': 'leher2', 'leher2': 'kepala', **{a + k: b + k for k in ('Ka', 'Ki') for a, b in (('bahu', 'lengan'), ('lengan', 'siku'), ('siku', 'tangan'), ('tangan', 'jari'), ('paha', 'betis'), ('betis', 'telapak'), ('telapak', 'ujung'))}, **{f'ekor{i}': f'ekor{i + 1}' for i in range(RUAS - 1)}}
+if JENIS == 'naga':
+    BERIKUT |= {a + k: b + k for k in ('Ka', 'Ki') for a, b in (('samping1', 'samping2'), ('samping2', 'samping3'), ('samping3', 'muka'), ('sayap1', 'sayap2'), ('sayap2', 'sayap3'))}
 SISA = {'akar': (0, 0.08, 0), 'kepala': (0, 0, 0.1), 'rahang': (0, -0.01, 0.1), 'jari': (0, -0.02, 0.04), 'ujung': (0, 0, 0.05), f'ekor{RUAS - 1}': tuple(EKOR[-1] - EKOR[-2])}
-r = G.rangka('rangka', TULANG, lambda k: SENDI[BERIKUT[k]] if k in BERIKUT else SENDI[k] + SISA.get(k, SISA.get(k[:-2])), [O])
+r = G.rangka('rangka', TULANG, lambda k: SENDI[BERIKUT[k]] if k in BERIKUT else SENDI[k] + SISA.get(k, SISA.get(k[:-2], (0, 0, 0.08))), [O])
 G.tulis(r, GERAK, pecah)
 if FOTO:
     G.lembar(r, [O], GERAK, FOTO, dari=(2.35, 0.85, 1.5), ke=(0, 0.40, -0.12), lensa=50, hanya=HANYA and HANYA.split(','))
 if KELUAR != '-':
     bpy.context.scene.frame_set(0)
-    P.simpan(KELUAR, [O, r], tangen=True, export_image_format='AUTO', export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_optimize_animation_size=True, export_def_bones=False)
+    P.simpan(KELUAR, [O, r], mutu=76 if JENIS == 'naga' else 86, tangen=True, export_image_format='WEBP' if BLEND else 'AUTO', export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_optimize_animation_size=True, export_def_bones=False)
 catat('done')

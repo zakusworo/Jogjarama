@@ -39,11 +39,14 @@ The monsters, tripods, saucers, the mothership and the meteor rock are modelled 
 
 | File in `ringan/public/model/` | Script | Used by |
 |---|---|---|
-| `kaiju.glb`, `titan.glb` | `kaiju.py`, then `gerak_kaiju.py` | The two monsters: sculpture, then 39 joints and 21 motions |
+| `kaiju.glb`, `titan.glb` | `kaiju.py`, then `gerak_kaiju.py` | The two horned monsters: sculpture, then 39 joints and 21 motions |
+| `naga.glb`, `yuyu.glb` | `makhluk.py`, then `gerak_kaiju.py` | The three-headed dragon (55 joints: two more necks, two wings) and Yuyu Kangkang, the river crab (45 joints: six more legs), with the same 21 motions |
+| `baja.glb` | `baja.py`, then `gerak_kaiju.py` | Kalabaja, the steel kaiju: plates on the same 39 joints |
 | `tripod.glb` | `mesin.py tripod` | All three tripod attacks |
 | `induk.glb`, `piring.glb` | `mesin.py induk`, `mesin.py piring` | Mothership and scouts; the file holds one slice, repeated around the axis |
 | `meteor.glb` | `mesin.py meteor` | All three meteors |
 | `robot.glb` | `robot.py` | Jagabaya, the giant robot: 34 joints, 30 motions, the keris, and the engines of the five machines |
+| `rimbaraya.glb` | `robot.py` with the plates of `rimbaraya.py` | Rimbaraya, the second robot: same joints and motions, a trident, and five animal machines |
 
 A whirlwind or tornado has no mesh to look at. Its funnel is a volume of dust that the shader walks through, with sunlight falling off inside it.
 
@@ -55,17 +58,21 @@ blender -b --python ringan/blender/kaiju.py -- tulang.json patung-kaiju.glb v0.0
 blender -b --python ringan/blender/kaiju.py -- tulang.json patung-titan.glb titan v0.0026 u2048
 blender -b --python ringan/blender/gerak_kaiju.py -- patung-kaiju.glb ringan/public/model/kaiju.glb
 blender -b --python ringan/blender/gerak_kaiju.py -- patung-titan.glb ringan/public/model/titan.glb
+blender -b --python ringan/blender/makhluk.py -- naga naga.blend v0.0026 u2048   # the same for yuyu
+blender -b --python ringan/blender/baja.py -- baja baja.blend u2048
+blender -b --python ringan/blender/gerak_kaiju.py -- naga.blend ringan/public/model/naga.glb naga   # the same for baja and yuyu
 blender -b --python ringan/blender/mesin.py -- tripod ringan/public/model/tripod.glb u2048
 blender -b --python ringan/blender/robot.py -- robot ringan/public/model/robot.glb u2048 gerak
+blender -b --python ringan/blender/robot.py -- robot ringan/public/model/rimbaraya.glb rimbaraya u2048
 ```
 
 `u2048` is the texture size (1024 for `piring` and `meteor`). Add `foto=FOLDER` for preview pictures. `robot.py` can keep the baked robot with `simpan=FILE.blend` and read it back with `dari=FILE.blend`, so a new motion does not need a new bake.
 
 ## The robot battle
 
-Jagabaya is a giant robot in the manner of tokusatsu series. Its shape, name and music were made for Jogjarama and copy no existing robot or tune. It fights one of six attackers, chosen on the Disasters page or already walking through the city. It is built as tall as the opponent asks for, from 62 m against the saucers to 386 m against the 450 m tripod.
+Jagabaya and Rimbaraya are giant robots in the manner of tokusatsu series. Their shapes, names and music were made for Jogjarama and copy no existing robot or tune. Jagabaya carries a keris. Rimbaraya is made of five animals of the Javan forest, a hawk-eagle, a leopard, a rhinoceros and two banteng, and carries a trident; both share joints, motions and battle. The chosen robot fights one of nine attackers, chosen on the Disasters page or already walking through the city. It is built as tall as the opponent asks for, from 62 m against the saucers to 386 m against the 450 m tripod.
 
-`ringan/src/laga.js` is the director. A battle is one generator that yields once a frame: the attacker arrives, five machines join in the sky, four or five exchanges follow, the robot draws its keris, and one of 17 endings closes the story. Seven endings let the robot win, seven let the enemy win and three are a draw. `ringan/src/akhir.js` lists them with the opponents that can play them. Endings not seen yet come first, and the same one never comes twice in a row. The browser remembers which ones were seen, and those can be played again.
+`ringan/src/laga.js` is the director. A battle is one generator that yields once a frame: the attacker arrives, five machines join in the sky, four or five exchanges follow, the robot draws its weapon, and one of 17 endings closes the story. Seven endings let the robot win, seven let the enemy win and three are a draw. `ringan/src/akhir.js` lists them with the opponents that can play them. Endings not seen yet come first, and the same one never comes twice in a row. The browser remembers which ones were seen, and those can be played again.
 
 The camera is directed too. Dragging the map or following a vehicle takes it back; the camera button returns it. A shot is framed in the room below the board, stands on the sunny side of a face and stays above the roofs. With reduced motion set in the system there are no cuts.
 
@@ -85,7 +92,11 @@ In `ringan/src/gabung.js` five machines fly in formation and climb. The legs, th
 
 ### Addresses and new endings
 
-A battle can be opened by address: `?bencana=robot&lawan=titan&hasil=kalah`, or `&akhir=kepala` for one ending. `&datang=laut`, `langit` or `tanah` sets the arrival, also with `?bencana=kaiju`. Blows, falls and explosions damage the city like any other attack.
+A battle can be opened by address: `?bencana=robot&robot=rimbaraya&lawan=titan&hasil=kalah`, or `&akhir=kepala` for one ending. `&datang=laut`, `langit` or `tanah` sets the arrival, also with `?bencana=kaiju`. Blows, falls and explosions damage the city like any other attack.
+
+`ringan/src/makhluk.js` says what sets each kaiju apart: size and pace, glow, voice, mouths and breath. The dragon breathes green fire from three mouths, Kalabaja fires a red ray, and the crab spits water, which knocks houses down but lights no fire, so it cannot play the ending `hangus`. Yuyu Kangkang comes from the tale of Ande-Ande Lumut; the shapes of all three are our own.
+
+To add a kaiju: a model with the joints and motions of `gerak_kaiju.py`, an entry in `MAKHLUK`, one in `LAWAN`, one in `DAFTAR` (`bencana.js`), the file name in `model.js`, a picture in `ringan/public/gambar/` and the words `name` and `nameI`. To add a robot: a model with the joints and mesh names of `robot.glb`, an entry in `ROBOT` (`akhir.js`) and the word `s-name` for its weapon. The tests check both lists.
 
 To add an ending: a line in `AKHIR`, a method `a_name` in `Laga`, and the words `a-name` in both languages. `tests/ringan.test.mjs` checks that all three are there, and `node ringan/uji/halaman.mjs akhir` plays every ending to its last frame.
 
@@ -135,7 +146,7 @@ Loops are fetched when first heard and dropped after 30 s of silence, because on
 | `ringan/src/jadwal.js` | Kinds of day, Javanese calendar, simulated weather and wind |
 | `ringan/src/kalender.js`, `perayaan.js`, `hias.js` | Celebrations: their days, without drawing; the scenes; their models |
 | `ringan/src/bencana.js`, `rusak.js`, `zarah.js`, `tripod.js`, `gunung.js` | Disasters, damage store, smoke and fire, tripods, Merapi and Merbabu |
-| `ringan/src/laga.js`, `akhir.js`, `petarung.js` | Robot battle: director; opponents and endings; what each fighter can do |
+| `ringan/src/laga.js`, `akhir.js`, `petarung.js`, `makhluk.js` | Robot battle: director; robots, opponents and endings; what each fighter can do; what sets each kaiju apart |
 | `ringan/src/raga.js` | Plays the motions of a rigged body: transitions, planted feet, springs, head and tail |
 | `ringan/src/efek.js`, `kedatangan.js`, `laut.js`, `gabung.js`, `kaiju.js` | Stage for giants with camera and effects; arrivals; the sea; the joining; a kaiju without the robot |
 | `ringan/src/papan-laga.js`, `suara-laga.js` | Board over the map during a battle; its music and blows |
