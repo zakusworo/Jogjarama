@@ -4,7 +4,8 @@
  * needs two bodies that touch at speed. Nobody dies here, and there is no blood.
  * No drawing here, so Node can test it.
  */
-import { LAJU, sentuh } from './lalin.js';
+import { sentuh } from './kotak.js';
+import { LAJU } from './lalin.js';
 import { cariRute, Ambulans } from './ambulans.js';
 
 /** Model of a motorcycle by its number; armada.js draws the same one. */
@@ -138,7 +139,7 @@ export class Kecelakaan {
       if (r.lepas) continue; sisa++; const P = K.orang.filter(p => p.motor === r); if (DUA.test(r.j) && r.tujuan) { r.tujuan = 0; continue; } if (Math.abs(r.rebah) > 0.02 && r.naik) continue;
       if (P.length && P.some(p => p.keadaan === 'hilang' && !p.naik)) { if (r.pinggir ||= this.tepi(r.x, r.z, 0.2)) { const dx = r.pinggir[0] - r.x, dz = r.pinggir[1] - r.z, l = Math.hypot(dx, dz), s = Math.min(l, dt * 0.8); if (l > 0.1) { r.x += dx / l * s; r.z += dz / l * s; } else { this.bebaskan(r); r.lepas = 'parkir'; r.t = 0; this.parkir.push(r); } } continue; }
       if (P.length) { let siap = true; for (const p of P) if (p.keadaan !== 'hilang') { if (this.jalan(p, r.x - r.uz * 0.5, r.z + r.ux * 0.5, dt, 1.2)) { p.keadaan = 'hilang'; p.naik = true; } else siap = false; } if (!siap) continue; }
-      if (K.jeda > 0) continue; K.jeda = 2.2; this.bebaskan(r); r.lepas = 'jalan'; const q = this.jalur(r); if (!q) continue; Object.assign(r.b, { e: q.e, d: q.d, s: Math.min(q.s, q.e.L - 0.5), lalu: [], prev: null, rp: 0, hindar: 0, miring: 0, tunggu: 0, lalai: 0, jarak: r.jarak, umur: Math.max(r.b.umur, 60) }); r.b.lane = Math.min(r.b.lane, q.e.lajur - 1); this.L.kembalikan(r.b, r.x, r.z, r.ry);
+      if (K.jeda > 0) continue; K.jeda = 2.2; this.bebaskan(r); r.lepas = 'jalan'; const q = this.jalur(r); if (!q) continue; Object.assign(r.b, { e: q.e, d: q.d, s: Math.min(q.s, q.e.L - 0.5), lalu: [], prev: null, lama: 0, rp: 0, hindar: 0, miring: 0, tunggu: 0, lalai: 0, jarak: r.jarak, umur: Math.max(r.b.umur, 60) }); r.b.lane = Math.min(r.b.lane, q.e.lajur - 1); this.L.kembalikan(r.b, r.x, r.z, r.ry);
     }
     for (const p of K.orang) if (!p.motor && p.keadaan === 'menunggu') { p.keadaan = 'hilang'; const a = p.asal; if (a && this.kaki) { Object.assign(a, { x: p.x, z: p.z, ry: p.ry, nyeberang: 0, seberang: false, tunggu: 0, nekat: 0 }); this.kaki.A.push(a); } }
     if (!sisa && K.orang.every(p => p.keadaan === 'hilang')) { this.tahap(K, 'selesai'); for (const p of this.kaki?.A || []) if (p.saksi === K) this.lupakan(p); }

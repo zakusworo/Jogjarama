@@ -10,6 +10,7 @@ import { Lalin, ramai } from '../ringan/src/lalin.js';
 import { Lapangan, SELANG } from '../ringan/src/lapangan.js';
 import { cariRute } from '../ringan/src/ambulans.js';
 import { bentur, Kecelakaan, sentuh, TAHAP } from '../ringan/src/kecelakaan.js';
+import { Bus, tandai } from '../ringan/src/bus.js';
 import { bagianLari, Pejalan, ramaiOrang, trotoar } from '../ringan/src/pejalan.js';
 import { bentukBurung } from '../ringan/src/burung.js';
 import { baling, helikopter, jet } from '../ringan/src/pesawat.js';
@@ -314,7 +315,7 @@ test('people keep to the side of the street, wait for cars and run at the cool h
   }
   assert.ok(O.A.length > 120, `${O.A.length} people`); assert.ok(tengah / n < 0.01, `in the roadway: ${tengah} of ${n}`); assert.ok(maks < 4.2, `fastest ${maks.toFixed(1)} m/s`); assert.ok(lari / n > 0.1, `runners ${(lari / n).toFixed(2)}`); assert.ok(bagianLari(12) < bagianLari(6) && ramaiOrang(3) < ramaiOrang(17));
   const p = O.A.find(q => q.v > 0.9 && q.gaya === 1); Object.assign(p, { nyeberang: 1, tunggu: 0, umur: 99 }); const T = L.titik(p.e, p.d, p.s, O.sisi(p.e, p.d, p.s, p.h, p.j), {}); p.x = T.x - T.uz * 5; p.z = T.z + T.ux * 5; O.A = [p]; const ax = T.x - p.x, az = T.z - p.z, l = Math.hypot(ax, az); Object.assign(mobil[0], { x: p.x + ax / l * 1.6 - T.ux * 6, z: p.z + az / l * 1.6 - T.uz * 6, ux: T.ux, uz: T.uz });
-  const [x, z] = [p.x, p.z]; O.langkah(0.1, 6, [375, 375, 420], 1, null, { kendaraan: mobil }); assert.equal(Math.hypot(p.x - x, p.z - z), 0, 'waits for the car'); O.langkah(0.1, 6, [375, 375, 420], 1, null, {}); assert.ok(Math.hypot(p.x - x, p.z - z) > 0.05, 'goes on when it has passed');
+  const [x, z] = [p.x, p.z]; O.langkah(0.1, 6, [375, 375, 420], 1, null, { kendaraan: mobil }); assert.equal(Math.hypot(p.x - x, p.z - z), 0, 'waits for the car'); for (let i = 0; i < 3; i++) O.langkah(0.1, 6, [375, 375, 420], 1, null, {}); assert.ok(Math.hypot(p.x - x, p.z - z) > 0.05, 'goes on when it has passed');
 });
 test('bicycles share the street, may enter car-free streets and seldom touch other vehicles', () => {
   const L = new Lalin(kisi()), e = L.E[0]; L.aturTutup(null); e.tutup = true; assert.ok(L.boleh(e, 'sepeda') && !L.boleh(e, 'mobil')); e.tutup = false; let sepeda = 0, n = 0, tindih = 0;
@@ -433,6 +434,26 @@ test('drivers who do not pay attention crash, an ambulance comes for the injured
     for (const a of X.A) { const q = gerakAmb.get(a.id); if (q && Math.hypot(q[0] - a.x, q[1] - a.z) > 20 * 0.12 + 0.6) lompat++; gerakAmb.set(a.id, [a.x, a.z]); tembus = Math.max(tembus, a.terobos); if (a.keadaan === 'menolong') { tiba++; assert.ok(Math.hypot(a.x - a.K.x, a.z - a.K.z) < 60); } } for (const K of X.K) for (const p of K.orang) { assert.ok(Number.isFinite(p.x + p.y + p.z + p.ry)); if (p.keadaan === 'rebah' && p.luka && p.t > 420) hilang++; } }
   const urut = [...tahap.values()]; assert.ok(X.jumlah >= 3, `${X.jumlah} accidents`); assert.ok(tiba > 0, 'the ambulance arrives'); assert.ok(urut.some(u => u.join() === TAHAP.join()), 'one runs from beginning to end'); for (const u of urut) { const i = u.map(k => TAHAP.indexOf(k)); assert.ok(i.every((v, j) => !j || v > i[j - 1]), u.join()); } assert.equal(lompat, 0, 'the ambulance does not jump'); assert.ok(tembus <= 1); assert.equal(hilang, 0, 'nobody is forgotten'); assert.ok(tindih < 40, `vehicles stand in a wreck or in somebody for ${tindih.toFixed(0)} s`);
   X.kosongkan(); assert.equal(L.rongsok.length, 0); assert.ok(L.E.every(e => !e.rintang)); const n = X.jumlah; X.atur('mati'); for (let t = 0; t < 60; t += 0.12) { L.langkah(0.12, 40000 + t, C, 330, null); X.langkah(0.12, C); } assert.equal(X.jumlah, n, 'none when switched off');
+});
+
+test('vehicles, buses and people do not pass through each other, and traffic keeps moving', () => {
+  const P = JSON.parse(baca('kota', 'peta.json.gz')), bits = new Uint8Array(Buffer.from(P.trotoar, 'base64')), lay = susunLayanan(P.rute).filter(l => l.bus), o = {};
+  for (const [x, z] of [[5450, 0], [6300, 0]]) {
+    const L = new Lalin(P, { seed: 3 }), W = new Pejalan(L, bits, { seed: 4 }), Z = new Bus(L), C = [[x, z, 400]]; tandai(lay, L); let mobil = 0, orang = 0, bis = 0, v = 0, n = 0, diam = 0, jalan = 0, jarak = 0; const pre = new Map();
+    for (let t = 0; t < 130; t += 0.1) {
+      const D = W.diJalan(), B = []; for (const r of berjalan(lay, 36000 + t)) { r.lay.jalur.at(posisi(r.lay, Math.max(0, r.t - (Z.tunda.get(r.id) || 0))), o, -2.2, 3); if (Math.hypot(o.x - x, o.z - z) < 560) B.push(Z.langkah(r, 36000 + t, 0.1, { ramai: true, cepat: 1, orang: D })); }
+      Z.umumkan(); L.langkah(0.1, 36000 + t, C, 330, null, [...B, ...D]); W.langkah(0.1, 10, [x, z, 240], 130, null, { kendaraan: [...L.A, ...B] }); if (t < 40) continue;
+      for (const p of W.A) { const q = pre.get(p.i); if (p.v) { jalan++; if (!p.laju) diam++; if (q) jarak += Math.hypot(p.x - q[0], p.z - q[1]); } pre.set(p.i, [p.x, p.z]); }
+      const G = new Map(), k = (a, b) => Math.floor(a / 10) * 65536 + Math.floor(b / 10); for (const b of L.A) { v += b.v; n++; (G.get(k(b.x, b.z)) || G.set(k(b.x, b.z), []).get(k(b.x, b.z))).push(b); } const dekat = q => [-10, 0, 10].flatMap(i => [-10, 0, 10].flatMap(j => G.get(k(q.x + i, q.z + j)) || []));
+      const tindih = (a, c) => Math.abs((a.y || 0) - (c.y || 0)) < 2 && (sentuh(a, c)?.d || 0) > 0.15; for (const b of L.A) for (const c of dekat(b)) if (c.id > b.id && tindih(b, c)) mobil += 0.1; for (const p of W.A) for (const c of dekat(p)) if (tindih({ x: p.x, z: p.z, ux: 1, uz: 0, len: 0.36, lb: 0.36 }, c)) orang += 0.1; for (const r of B) for (const c of dekat(r)) if (tindih(r, c)) bis += 0.1;
+    }
+    /* pairs times seconds in 90 s, of 330 vehicles and 130 people */ assert.ok(mobil < 3, `${x}: vehicles in vehicles ${mobil.toFixed(1)} s`); assert.ok(orang < 3, `${x}: people in vehicles ${orang.toFixed(1)} s`); assert.ok(bis < 6, `${x}: vehicles in buses ${bis.toFixed(1)} s`); assert.ok(v / n * 3.6 > 10, `${x}: ${(v / n * 3.6).toFixed(1)} km/h`); assert.ok(diam / jalan < 0.08, `${x}: ${(diam / jalan * 100).toFixed(1)} % of the walkers wait`); assert.ok(jarak / jalan / 0.1 > 0.85, `${x}: people walk ${(jarak / jalan / 0.1).toFixed(2)} m/s`);
+  }
+});
+test('at a junction one waits for the other, and nobody stops in the middle', () => {
+  const L = new Lalin({ simpul: [0, 0, 0, 400, 0, 0, 800, 0, 0, 400, -400, 0, 400, 400, 0], ruas: [[0, 1, 3, 60, 1, 0, 1, [], 0, null], [1, 2, 3, 60, 1, 0, 1, [], 0, null], [3, 1, 3, 60, 1, 0, 1, [], 0, null], [1, 4, 3, 60, 1, 0, 1, [], 0, null]], jalan: ['', 'Jalan Uji'] }, { seed: 8 }); let lewat = 0, tengah = 0, tindih = 0, maks = 0; const sudah = new Set();
+  for (let t = 0; t < 400; t += 0.1) { L.langkah(0.1, 36000 + t, [[200, 0, 260]], 40, null); for (const b of L.A) { if (b.e.a === 1 && b.prev && !sudah.has(b.id)) { sudah.add(b.id); lewat++; } if (Math.hypot(b.x - 200, b.z) < 3 && b.tunggu > 4) tengah++; maks = Math.max(maks, b.tunggu); for (const c of L.A) if (c.id > b.id && Math.abs(b.x - c.x) + Math.abs(b.z - c.z) < 12 && (sentuh(b, c)?.d || 0) > 0.1) tindih++; } }
+  assert.ok(lewat > 60, `${lewat} passed`); assert.equal(tindih, 0); assert.equal(tengah, 0, 'nobody stands in the middle'); assert.ok(maks < 60, `longest wait ${maks.toFixed(0)} s`);
 });
 
 test('traffic passes a wreck in its lane and is not removed while it waits', () => {

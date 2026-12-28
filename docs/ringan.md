@@ -130,6 +130,7 @@ Loops are fetched when first heard and dropped after 30 s of silence, because on
 | `ringan/src/mesin.js`, `bahan.js` | Renderer and shaders |
 | `ringan/src/angkutan.js` | Timetable of buses and trains, as functions of the clock |
 | `ringan/src/lalin.js` | Street traffic, traffic lights and level crossings |
+| `ringan/src/kotak.js`, `simpang.js`, `bus.js` | Outlines, the right of way at junctions, and buses between the other traffic. Without drawing |
 | `ringan/src/kecelakaan.js`, `ambulans.js` | Accidents, the people in them, ambulances and their route. Without drawing, so Node can test them |
 | `ringan/data/rumah-sakit.json` | Hospitals that send an ambulance |
 | `ringan/src/armada.js`, `kendaraan.js` | Places and draws vehicles, trains and walkers |
@@ -183,9 +184,28 @@ The page says this in its help page and under the lists.
 
 ## Traffic
 
-About 100 to 600 vehicles exist at a time, in a circle around the view and around an open junction camera. Each one looks along the streets it is going to take, keeps its distance, and stops at red lights and closed crossings. At crossings without lights the smaller street gives way; nobody waits longer than about 1.5 seconds, which prevents gridlock. Mapped traffic lights within 48 m of each other form one junction, and every approach gets its own green.
+About 100 to 600 vehicles exist at a time, in a circle around the view and around an open junction camera. Each one looks along the streets it is going to take, keeps its distance, and stops at red lights and closed crossings. Mapped traffic lights within 48 m of each other form one junction, and every approach gets its own green.
 
-In runs of 24 simulated minutes at four places the mean speed was 19 to 24 km/h, no vehicle passed a red light, and none waited more than a minute. Vehicles still overlap now and then: on average up to one pair in every two snapshots of 420 vehicles.
+Vehicles, buses and people do not pass through each other. Four rules see to that, all on turned boxes (`ringan/src/kotak.js`):
+
+- **Permit for a junction** (`ringan/src/simpang.js`). A vehicle waits at the mouth of the street until its whole way over the junction crosses nobody else's way and there is room for it behind the junction. Whoever is gone in time does not count. After 5 seconds of waiting others leave the gap to it.
+- **Look ahead.** About ten times a second a vehicle follows its own way, bends included, and brakes for the first outline on it. While it stands it looks five times a second.
+- **No step into anybody.** Every move is tested before it is made. Two that block each other look for a free place beside their lane.
+- **Own half.** Where two one-way streets overlap on the map, each keeps to its share of the width (`Lalin.bagi`).
+
+Buses (`ringan/src/bus.js`) follow the timetable, wait for lights, vehicles and people, and make up for the delay slowly. A vehicle that stood for 60 seconds, or 170 at a red light or in view, is taken away.
+
+Measured in Node on 28 December 2026, with 330 vehicles and 130 people, accidents off, 4.3 simulated minutes at each place, counted from an overlap of 0.15 m for vehicles and 0.08 m for people. The city places are given by x, z:
+
+| Place | Vehicle in vehicle, before and now | Person in vehicle, before and now | Mean speed, before and now |
+|---|---|---|---|
+| 6300, 0 | 681 times, 0 | 449 times, 1 | 18.1 km/h, 14.2 |
+| 5450, 0 | 602 times, 0 | 488 times, 0 | 15.6 km/h, 13.9 |
+| 5400, 500 | 473 times, 0 | 428 times, 0 | 21.7 km/h, 17.0 |
+
+Traffic is slower because it now has to wait. In 3.3 minutes on two other maps no vehicles overlapped; people touched a vehicle 4 times on Monjali and never on Prambanan. With buses at 5450, 0 the overlap with a bus fell from 329 to 4 seconds in 3.3 minutes.
+
+What is left: a bus that has been blocked for 90 seconds, and an ambulance after 26, pushes through for a few seconds. In the page, the call that moves vehicles, buses and people took 3.4 ms instead of 2.5 (median, both versions in turn on a busy laptop at reduced clock speed). Frame times could not be compared reliably that day.
 
 Bicycles are most common early in the morning and before sunset. They keep to the edge, faster vehicles pass them, and they may use streets that are closed to motor vehicles.
 
@@ -198,15 +218,15 @@ Everything here is invented. The rates are chosen so that there is something to 
 - **Cause.** Now and then one driver near the view stops paying attention for a few seconds: no braking for the vehicle ahead, red lights or people. If two outlines then touch, `ringan/src/kecelakaan.js` computes the blow from mass, speed and angle. Light vehicles are thrown further and motorcycles fall over. A pedestrian who steps out without looking can be hit too.
 - **Limits by design.** No blood, nobody dies, at most two people are hurt in one accident, and there are at most two open accidents at a time. Motorcycles with a child, buses, becak and horse carts are never involved.
 - **After it.** Wrecks block their lane. Each vehicle nearby samples the path it is going to take, also over a junction, against the outlines of wrecks and people, and looks for the smallest move aside that is free. Traffic passes there, both directions in turn; who finds no room waits, takes another street or turns round. Bystanders stop, and some walk over to help. An unhurt rider gets up.
-- **Ambulance.** `ringan/src/ambulans.js` searches the quickest way over the street graph from the hospital that can be there first, along open streets and in their direction. It drives with siren and red lamps, passes red lights slowly, and other vehicles pull over. The crew treats the injured, carries them in on a stretcher and drives back. Then the street is cleared.
+- **Ambulance.** `ringan/src/ambulans.js` searches the quickest way over the street graph from the hospital that can be there first, along open streets and in their direction. It drives with siren and red lamps, passes red lights slowly, and other vehicles pull over. Those ahead of it may clear the way past a red light, and two ambulances pass each other on the left. The crew treats the injured, carries them in on a stretcher and drives back. Then the street is cleared.
 - **Hospitals.** `ringan/data/rumah-sakit.json` lists OpenStreetMap buildings. The city map has eight; Kalasan, Monjali, Merapi and Sermo have one each. On the other eight maps the ambulance comes from the edge of the map. The name of PKU Muhammadiyah is INFERRED from its address, the others come from the map data. The hospital on the Merapi map has no name there. Whether each one runs an ambulance is UNKNOWN.
-- **Measured in Node** on 28 December 2026, three runs of 7 simulated minutes with 330 vehicles and accidents set to often: 4 to 5 accidents a run, ambulances on their way at 40 to 42 km/h on average, vehicles overlapped a wreck or somebody on the ground for 4 to 6 vehicle-seconds a run, and traffic kept 21 to 22 km/h. One vehicle waited 170 s, the limit after which it is taken away.
+- **Measured in Node** on 28 December 2026, three runs of 7 simulated minutes with 330 vehicles and accidents set to often: 4 to 5 accidents a run, ambulances on their way at 40 to 42 km/h on average, vehicles overlapped a wreck or somebody on the ground for 4 to 6 vehicle-seconds a run, and traffic kept 21 to 22 km/h. After the new traffic rules of the same day: 3 to 4 accidents a run, ambulances at 30 to 35 km/h, 0 to 2 seconds in wrecks, traffic at 16 to 18 km/h. In two of the three runs an ambulance was stuck and pushed through, once in one and three times in the other.
 - **Cost.** In Chrome at 1280 x 800 on the laptop used here, one run: a frame took 16.7 ms without and 17.3 ms with two accidents and an ambulance; the script for vehicles and people went from 2.0 to 4.1 ms a frame.
 - **Control.** Transport, page "Accidents": never, sometimes (about every 5 minutes) or often (about every minute), and a button that causes one near the view. `?celaka=sering` sets it from the address. There are no accidents during a disaster, above 10x speed, or where the view is too high for traffic.
 
 ## People
 
-`ringan/src/pejalan.js` keeps people on the pavement within about 330 m of the view. While baking, both sides of every street get one bit for each 4 m that tells whether a building, water or part of a landmark is in the way, so people step around it. People go alone or in pairs, stop, turn at corners, and wait for a gap in the traffic before they cross. How many there are and how many of them jog depends on the hour. The curves are guesses, not counts.
+`ringan/src/pejalan.js` keeps people on the pavement within about 330 m of the view. While baking, both sides of every street get one bit for each 4 m that tells whether a building, water or part of a landmark is in the way, so people step around it. People go alone or in pairs, stop, turn at corners, and wait for a gap in the traffic before they cross. They walk round vehicles that stand in the way. Who has waited 2.5 seconds holds out a hand, and drivers who can still brake stop. Drivers see everybody on foot and go round those at the edge. Parked vehicles count as obstacles too: people walk at the edge of the street beside them. In 2.3 minutes with 130 people they still touched parked vehicles for 0 to 20 seconds at three places. How many there are and how many of them jog depends on the hour. The curves are guesses, not counts.
 
 One model per kind of person carries a joint number at each vertex, and the shader bends hips, knees, shoulders and elbows. Nothing is computed per joint in JavaScript. Beyond 34 m a simpler figure takes over.
 
